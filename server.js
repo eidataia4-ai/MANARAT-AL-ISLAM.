@@ -11,9 +11,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { Pool } = pg;
-const required = ['DATABASE_URL','JWT_SECRET','MERCHANT_EMAIL','MERCHANT_PASSWORD'];
-for (const key of required) if (!process.env[key]) { console.error(`Missing environment variable: ${key}`); process.exit(1); }
-if (process.env.JWT_SECRET.length < 32) { console.error('JWT_SECRET must be at least 32 characters.'); process.exit(1); }
+const JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET;
+if (!process.env.DATABASE_URL) { console.error('Missing environment variable: DATABASE_URL'); process.exit(1); }
+if (!JWT_SECRET || JWT_SECRET.length < 32) { console.error('JWT_SECRET or SESSION_SECRET must be at least 32 characters.'); process.exit(1); }
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 });
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,11 +29,11 @@ app.use('/api/orders', rateLimit({ windowMs: 15*60*1000, limit: 40, standardHead
 
 const asyncRoute = fn => (req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const clean = v => String(v ?? '').trim();
-const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name }, process.env.JWT_SECRET, { expiresIn: '7d', issuer: 'manarat-al-islam' });
+const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name }, JWT_SECRET, { expiresIn: '7d', issuer: 'manarat-al-islam' });
 function auth(req,res,next) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i,'');
   if (!token) return res.status(401).json({ error:'سجل الدخول أولاً.' });
-  try { req.user = jwt.verify(token, process.env.JWT_SECRET, { issuer:'manarat-al-islam' }); next(); }
+  try { req.user = jwt.verify(token, JWT_SECRET, { issuer:'manarat-al-islam' }); next(); }
   catch { return res.status(401).json({ error:'جلسة الدخول غير صالحة. سجل الدخول مرة أخرى.' }); }
 }
 const merchantOnly = (req,res,next) => req.user?.role === 'merchant' ? next() : res.status(403).json({ error:'هذه الصفحة مخصصة للتاجر.' });
@@ -43,11 +43,15 @@ const validPhone = s => /^\+?[0-9 ()-]{8,20}$/.test(s);
 async function initialize() {
   const schema = await import('node:fs/promises').then(fs=>fs.readFile(new URL('./schema.sql', import.meta.url),'utf8'));
   await pool.query(schema);
-  const email = clean(process.env.MERCHANT_EMAIL).toLowerCase();
+  const email = clean(process.env.MERCHANT_EMAIL || 'owner@manarat.local').toLowerCase();
+  const phone = clean(process.env.MERCHANT_PHONE || '01104521822');
   const hash = await bcrypt.hash(process.env.MERCHANT_PASSWORD, 12);
-  await pool.query(`INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'merchant') ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name, password_hash=EXCLUDED.password_hash, role='merchant'`, [clean(process.env.MERCHANT_NAME)||'مسؤول منارة الإسلام', email, hash]);
+  await pool.query(`INSERT INTO users(name,email,phone,password_hash,role) VALUES($1,$2,$3,$4,'merchant') ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name, phone=EXCLUDED.phone, password_hash=EXCLUDED.password_hash, role='merchant'`, [clean(process.env.MERCHANT_NAME)||'مسؤول منارة الإسلام', email, phone, hash]);
 
 }
+
+const initialization = initialize();
+app.use((req,res,next)=>initialization.then(()=>next()).catch(next));
 
 app.get('/', (_req,res)=>res.sendFile(path.join(publicDir,'index.html')));
 app.get(['/admin','/merchant'], (_req,res)=>res.sendFile(path.join(publicDir,'admin.html')));
@@ -70,7 +74,7 @@ app.post('/api/auth/register', asyncRoute(async (req,res)=>{
 
 app.post('/api/auth/login', asyncRoute(async (req,res)=>{
   const email=clean(req.body.email).toLowerCase(), password=String(req.body.password||''), expectedRole=req.body.role==='merchant'?'merchant':'customer';
-  const {rows}=await pool.query('SELECT id,name,email,phone,password_hash,role FROM users WHERE email=$1',[email]);
+  const {rows}=await pool.query('SELECT id,name,email,phone,password_hash,role FROM users WHERE email=$1 OR phone=$1 LIMIT 1',[email]);
   const user=rows[0];
   if(!user||user.role!==expectedRole||!(await bcrypt.compare(password,user.password_hash))) return res.status(401).json({error:'البريد الإلكتروني أو كلمة المرور غير صحيحة.'});
   delete user.password_hash; res.json({token:sign(user),user});
@@ -92,7 +96,7 @@ app.post('/api/orders',asyncRoute(async(req,res)=>{
   if(!/^[0-9 +()-]{10,20}$/.test(customerPhone)||!/^1[0125][0-9]{8}$/.test(normalizedPhone))return res.status(400).json({error:'رقم الهاتف غير صحيح. اكتب رقم موبايل مصري 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015، بدون كود الدولة.',field:'phone'});
   if(deliveryAddress.length<5||deliveryAddress.length>500)return res.status(400).json({error:'اكتب عنوان التوصيل بالتفصيل (5 أحرف على الأقل).',field:'address'});
   if(!Array.isArray(items)||!items.length||items.length>50)return res.status(400).json({error:'السلة فارغة أو عدد المنتجات غير صالح. ارجع للسلة وأضف المنتجات من جديد.',field:'items'});
-  let customerId=null;const token=(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');if(token){try{const payload=jwt.verify(token,process.env.JWT_SECRET,{issuer:'manarat-al-islam'});if(payload.role==='customer')customerId=Number(payload.sub);}catch{}}
+  let customerId=null;const token=(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');if(token){try{const payload=jwt.verify(token,JWT_SECRET,{issuer:'manarat-al-islam'});if(payload.role==='customer')customerId=Number(payload.sub);}catch{}}
   const ids=[...new Set(items.map(x=>Number(x?.id)))];
   if(ids.some(x=>!Number.isSafeInteger(x)||x<=0))return res.status(400).json({error:'تعذر تحديد أحد المنتجات في السلة. احذف المنتجات من السلة وأضفها مرة أخرى.',field:'product_id'});
   const client=await pool.connect();
@@ -133,5 +137,4 @@ app.get('/api/admin/stats',auth,merchantOnly,asyncRoute(async(_req,res)=>{const 
 
 app.use((req,res)=>res.status(404).json({error:'المسار غير موجود.'}));
 app.use((err,_req,res,_next)=>{console.error(err);if(err.message==='Origin not allowed by CORS')return res.status(403).json({error:'المصدر غير مسموح.'});res.status(500).json({error:'حدث خطأ في الخادم. حاول مرة أخرى.'});});
-const port=Number(process.env.PORT)||3000;
-initialize().then(()=>app.listen(port,'0.0.0.0',()=>console.log(`منارة الإسلام API listening on ${port}`))).catch(err=>{console.error('Database initialization failed:',err);process.exit(1);});
+export default app;
