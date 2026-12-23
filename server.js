@@ -33,11 +33,11 @@ app.use('/api/orders', rateLimit({ windowMs: 15*60*1000, limit: 40, standardHead
 
 const asyncRoute = fn => (req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const clean = v => String(v ?? '').trim();
-const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name }, process.env.JWT_SECRET, { expiresIn: '7d', issuer: 'manarat-al-islam' });
+const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name }, JWT_SECRET, { expiresIn: '7d', issuer: 'manarat-al-islam' });
 function auth(req,res,next) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i,'');
   if (!token) return res.status(401).json({ error:'سجل الدخول أولاً.' });
-  try { req.user = jwt.verify(token, process.env.JWT_SECRET, { issuer:'manarat-al-islam' }); next(); }
+  try { req.user = jwt.verify(token, JWT_SECRET, { issuer:'manarat-al-islam' }); next(); }
   catch { return res.status(401).json({ error:'جلسة الدخول غير صالحة. سجل الدخول مرة أخرى.' }); }
 }
 const merchantOnly = (req,res,next) => req.user?.role === 'merchant' ? next() : res.status(403).json({ error:'هذه الصفحة مخصصة للتاجر.' });
