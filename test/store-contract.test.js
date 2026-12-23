@@ -27,7 +27,8 @@ test('product page and home page share the same cart storage contract', () => {
   assert.match(client, /localStorage\.getItem\("manaratCart"\)/);
   assert.match(product, /localStorage\.getItem\("manaratCart"\)/);
   assert.match(product, /cart\.push\(\{id:pid,qty:1\}\)/);
-  assert.match(client, /function addToCart\(id\)/);\n  assert.match(client, /renderProducts\(\);loadProducts\(\);loadStoreConfig\(\)/);
+  assert.match(client, /function addToCart\(id\)/);
+  assert.match(client, /renderProducts\(\);loadProducts\(\);loadStoreConfig\(\)/);
 });
 
 test('redundant inline product modal is removed', () => {
