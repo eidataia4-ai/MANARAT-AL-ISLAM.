@@ -21,7 +21,7 @@ const publicDir = path.join(__dirname, 'public');
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'https:'], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'], fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'], scriptSrc: ["'self'"], connectSrc: ["'self'"] } }, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 const allowedOrigins = (process.env.CLIENT_ORIGIN || '').split(',').map(x=>x.trim()).filter(Boolean);
-app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return cb(null, true); return cb(new Error('Origin not allowed by CORS')); }, credentials: false }));
+app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.includes(origin)) return cb(null, true); return cb(new Error('Origin not allowed by CORS')); }, credentials: false }));
 app.use(express.json({ limit: '12mb' }));
 app.use(express.static(publicDir, { index: false, maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0 }));
 app.use('/api/auth', rateLimit({ windowMs: 15*60*1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
@@ -45,7 +45,7 @@ async function initialize() {
   await pool.query(schema);
   const email = clean(process.env.MERCHANT_EMAIL).toLowerCase();
   const hash = await bcrypt.hash(process.env.MERCHANT_PASSWORD, 12);
-  await pool.query(`INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'merchant') ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name, password_hash=EXCLUDED.password_hash, role='merchant'`, [clean(process.env.MERCHANT_NAME)||'منارة الإسلام Store Owner', email, hash]);
+  await pool.query(`INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'merchant') ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name, password_hash=EXCLUDED.password_hash, role='merchant'`, [clean(process.env.MERCHANT_NAME)||'مسؤول منارة الإسلام', email, hash]);
 
 }
 
@@ -79,7 +79,7 @@ app.get('/api/auth/me',auth,asyncRoute(async(req,res)=>{const {rows}=await pool.
 
 app.get('/api/products',asyncRoute(async(_req,res)=>{const {rows}=await pool.query('SELECT id,name,description AS desc,category,price::float AS price,image AS img FROM products WHERE active=true ORDER BY created_at DESC');res.json({products:rows});}));
 app.post('/api/products',auth,merchantOnly,asyncRoute(async(req,res)=>{const {name,description='',category,price,image=''}=req.body;const n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(n.length<2||n.length>120||!c||c.length>50||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج والصورة.'});const {rows}=await pool.query('INSERT INTO products(name,description,category,price,image) VALUES($1,$2,$3,$4,$5) RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img]);res.status(201).json({product:rows[0]});}));
-app.put('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id),{name,description='',category,price,image=''}=req.body,n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(!Number.isSafeInteger(id)||n.length<2||n.length>120||!['ديكور','إكسسوارات','تنظيم'].includes(c)||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج.'});const {rows}=await pool.query('UPDATE products SET name=$1,description=$2,category=$3,price=$4,image=$5,updated_at=NOW() WHERE id=$6 AND active=true RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img,id]);if(!rows[0])return res.status(404).json({error:'المنتج غير موجود.'});res.json({product:rows[0]});}));
+app.put('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id),{name,description='',category,price,image=''}=req.body,n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(!Number.isSafeInteger(id)||n.length<2||n.length>120||!c||c.length>50||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج.'});const {rows}=await pool.query('UPDATE products SET name=$1,description=$2,category=$3,price=$4,image=$5,updated_at=NOW() WHERE id=$6 AND active=true RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img,id]);if(!rows[0])return res.status(404).json({error:'المنتج غير موجود.'});res.json({product:rows[0]});}));
 app.delete('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id);const result=await pool.query('UPDATE products SET active=false,updated_at=NOW() WHERE id=$1 AND active=true',[id]);if(!result.rowCount)return res.status(404).json({error:'المنتج غير موجود.'});res.json({ok:true});}));
 
 app.post('/api/orders',asyncRoute(async(req,res)=>{
