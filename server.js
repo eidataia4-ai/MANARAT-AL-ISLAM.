@@ -253,19 +253,6 @@ app.get('/api/admin/stats',auth,merchantOnly,asyncRoute(async(_req,res)=>{
  res.json({stats:rows[0]});
 }));
 
-app.post('/api/auth/reset-owner-password',asyncRoute(async(req,res)=>{
-  const supplied=Buffer.from(String(req.get('x-admin-setup-token')||''));
-  const expected=Buffer.from(String(process.env.ADMIN_SETUP_TOKEN||''));
-  if(!expected.length||supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))return res.status(403).json({error:'رمز إعادة التعيين غير صحيح.'});
-  const password=String(req.body?.password||'');
-  if(password.length<12||password.length>128)return res.status(400).json({error:'كلمة المرور يجب أن تكون 12 حرفاً على الأقل.'});
-  const salt=crypto.randomBytes(16).toString('hex');
-  const hash=(await scrypt(password,salt,64)).toString('hex');
-  const result=await pool.query("UPDATE admin_users SET password_hash=$1,updated_at=NOW() WHERE id=1 AND role='owner' AND is_active=true RETURNING id",[salt+':'+hash]);
-  if(!result.rowCount)return res.status(404).json({error:'حساب المالك غير موجود.'});
-  res.set('Cache-Control','no-store');
-  res.json({ok:true,message:'تم تحديث كلمة مرور الإدارة.'});
-}));
 app.use((req,res)=>res.status(404).json({error:'المسار غير موجود.'}));
 app.use((err,_req,res,_next)=>{console.error('API_ERROR',err?.code||'unknown',err?.message||'');if(String(err?.message||'').toLowerCase().includes('cors'))return res.status(403).json({error:'المصدر غير مسموح.'});const status=Number.isInteger(err?.status)&&err.status>=400&&err.status<500?err.status:500;res.status(status).json({error:status===500?'حدث خطأ في الخادم. حاول مرة أخرى.':clean(err.message)||'الطلب غير صالح.'});});
 export const ready = initialize();
