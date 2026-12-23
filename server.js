@@ -41,19 +41,6 @@ const merchantOnly = (req,res,next) => req.user?.role === 'merchant' ? next() : 
 const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const validPhone = s => /^\+?[0-9 ()-]{8,20}$/.test(s);
 
-async function initialize() {
-  const schema = await import('node:fs/promises').then(fs=>fs.readFile(new URL('./schema.sql', import.meta.url),'utf8'));
-  await pool.query(schema);
-  const email = clean(process.env.MERCHANT_EMAIL || 'owner@manarat.local').toLowerCase();
-  const phone = clean(process.env.MERCHANT_PHONE || '01104521822');
-  const hash = await bcrypt.hash(process.env.MERCHANT_PASSWORD, 12);
-  await pool.query(`INSERT INTO users(name,email,phone,password_hash,role) VALUES($1,$2,$3,$4,'merchant') ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name, phone=EXCLUDED.phone, password_hash=EXCLUDED.password_hash, role='merchant'`, [clean(process.env.MERCHANT_NAME)||'مسؤول منارة الإسلام', email, phone, hash]);
-
-}
-
-const initialization = initialize();
-app.use((req,res,next)=>initialization.then(()=>next()).catch(next));
-
 app.get('/', (_req,res)=>res.sendFile(path.join(publicDir,'index.html')));
 app.get('/product/:id', (req,res)=>{ if (!/^\d+$/.test(req.params.id)) return res.status(404).send('المنتج غير موجود.'); res.set('Cache-Control','no-store'); res.sendFile(path.join(publicDir,'product.html')); });
 app.get(['/admin','/merchant'], (_req,res)=>res.sendFile(path.join(publicDir,'admin.html')));
