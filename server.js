@@ -144,7 +144,7 @@ app.get('/api/products',asyncRoute(async(req,res)=>{
    if(payload?.role!=='merchant')return res.status(401).json({error:'سجل دخول الإدارة أولاً.'});
    const admin=await pool.query('SELECT id FROM admin_users WHERE id=$1 AND is_active=true',[payload.sub]);
    if(!admin.rowCount)return res.status(401).json({error:'الحساب غير متاح.'});
-   return res.json({products:await productRows('TRUE')});
+   return res.json({products:await productRows("p.status <> 'archived'")});
  }
  res.set('Cache-Control','no-store');
  res.json({products:await productRows()});
