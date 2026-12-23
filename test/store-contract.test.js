@@ -56,3 +56,8 @@ test('order creation recalculates prices from the database inside a transaction'
   assert.match(server, /SELECT id,name,price::float AS price FROM products WHERE active=true/);
   assert.match(server, /await client\.query\('COMMIT'\)/);
 });
+
+test('server does not rerun schema DDL or overwrite merchant credentials at startup', () => {
+  assert.doesNotMatch(server, /pool\.query\(schema\)/);
+  assert.doesNotMatch(server, /ON CONFLICT\(email\) DO UPDATE SET name=EXCLUDED\.name, phone=EXCLUDED\.phone, password_hash=EXCLUDED\.password_hash/);
+});
