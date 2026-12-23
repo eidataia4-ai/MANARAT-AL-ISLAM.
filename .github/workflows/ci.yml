@@ -19,3 +19,5 @@ jobs:
       - run: node --check server.js
       - run: node --check public/script.js
       - run: node --check public/admin.js
+      - run: node --check public/product.js
+      - run: npm test
