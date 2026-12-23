@@ -46,7 +46,7 @@ test('admin supports up to five product images and protected merchant operations
   assert.match(admin, /images:draftImages/);
   assert.match(adminHtml, /id="imageFiles"/);
   assert.match(server, /const merchantOnly/);
-  assert.match(server, /app\.post\('\/products',auth,merchantOnly/);
+  assert.match(server, /app\.post\('\/api\/products',auth,merchantOnly/);
 });
 
 test('order creation recalculates prices from the database inside a transaction', () => {
