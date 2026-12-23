@@ -275,3 +275,6 @@ if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta
   ready.then(()=>app.listen(port,'0.0.0.0',()=>console.log(`منارة الإسلام API listening on ${port}`)))
     .catch(err=>{console.error('Database initialization failed:',err);process.exitCode=1;});
 }
+
+// Vercel's Express runtime requires the app as the default export.
+export default app;
