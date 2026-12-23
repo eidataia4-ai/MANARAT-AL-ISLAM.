@@ -19,7 +19,8 @@ test('numeric product URLs are accepted by the server route', () => {
 test('customer product cards link to the dedicated product page', () => {
   assert.match(client, /href="\/product\/\$\{Number\(p\.id\)\}"/);
   assert.match(server, /app\.get\('\/product\/:id'/);
-  assert.match(product, /productThumbs/);\n  assert.match(server, /res\\.set\\('Cache-Control','no-store'\\)/);
+  assert.match(product, /productThumbs/);
+  assert.match(server, /res\.set\('Cache-Control','no-store'\)/);
   assert.match(product, /slice\(0,5\)/);
 });
 
