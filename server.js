@@ -41,12 +41,40 @@ const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const validPhone = s => /^\+?[0-9 ()-]{8,20}$/.test(s);
 
 async function initialize() {
-  const schema = await import('node:fs/promises').then(fs=>fs.readFile(new URL('./schema.sql', import.meta.url),'utf8'));
-  await pool.query(schema);
-  const email = clean(process.env.MERCHANT_EMAIL).toLowerCase();
-  const hash = await bcrypt.hash(process.env.MERCHANT_PASSWORD, 12);
-  await pool.query(`INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'merchant') ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name, password_hash=EXCLUDED.password_hash, role='merchant'`, [clean(process.env.MERCHANT_NAME)||'مسؤول منارة الإسلام', email, hash]);
-
+  // Safety gate: this branch must never create or rewrite the production schema.
+  // The existing Manarat database uses admin_users/products.status/product_images
+  // and the existing order/customer columns, not this prototype's users/active/order_code schema.
+  const required = {
+    admin_users: ['id','password_hash','role','is_active'],
+    products: ['id','name','price','status'],
+    product_images: ['id','product_id','image_url'],
+    customers: ['id','full_name','phone'],
+    orders: ['id','order_number','customer_name','customer_phone','shipping_address','total','status'],
+    order_items: ['id','order_id','product_id','product_name','unit_price','quantity','line_total']
+  };
+  const { rows } = await pool.query(
+    `SELECT table_name, column_name
+       FROM information_schema.columns
+      WHERE table_schema = current_schema()
+        AND table_name = ANY($1::text[])`,
+    [Object.keys(required)]
+  );
+  const found = new Map();
+  for (const row of rows) {
+    if (!found.has(row.table_name)) found.set(row.table_name, new Set());
+    found.get(row.table_name).add(row.column_name);
+  }
+  const missing = [];
+  for (const [table, columns] of Object.entries(required)) {
+    for (const column of columns) {
+      if (!found.get(table)?.has(column)) missing.push(table + '.' + column);
+    }
+  }
+  if (missing.length) {
+    throw new Error('Database compatibility gate blocked startup. Missing existing-store schema fields: ' + missing.join(', ') + '. No schema or records were changed.');
+  }
+  // Do not execute schema.sql or create/reset administrator credentials here.
+  await pool.query('SELECT 1');
 }
 
 app.get('/', (_req,res)=>res.sendFile(path.join(publicDir,'index.html')));
