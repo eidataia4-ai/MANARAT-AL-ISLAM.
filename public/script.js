@@ -1,7 +1,7 @@
 const API_BASE = "";
 let products = [];
 const $ = s => document.querySelector(s);
-let cart = loadCart(), currentFilter = "all", storeConfig = {whatsapp:""}, selectedProductId = null;
+let cart = loadCart(), currentFilter = "all", storeConfig = {whatsapp:""};
 function loadCart(){try{const v=JSON.parse(localStorage.getItem("manaratCart")||"[]");return Array.isArray(v)?v:[]}catch{return []}}
 function saveCart(){localStorage.setItem("manaratCart",JSON.stringify(cart))}
 function money(n){return Number(n||0).toLocaleString("en-US")+" ج.م"}
@@ -16,17 +16,14 @@ function renderProducts(){
  const sort=$("#sortProducts").value;if(sort==="low")a.sort((x,y)=>x.price-y.price);if(sort==="high")a.sort((x,y)=>y.price-x.price);if(sort==="name")a.sort((x,y)=>x.name.localeCompare(y.name,"ar"));
  $("#productsGrid").innerHTML=a.map(p=>`<article class="product-card"><a class="product-image product-image-link" href="/product/${Number(p.id)}" aria-label="عرض ${esc(p.name)}"><img loading="lazy" src="${esc(galleryImages(p)[0]||safeImage(p.img))}" alt="${esc(p.name)}"><span class="product-tag">${esc(p.category)}</span></a><button class="add-btn" data-add="${Number(p.id)}" aria-label="أضف إلى السلة">+</button><div class="product-info"><a class="product-title" href="/product/${Number(p.id)}">${esc(p.name)}</a><p>${esc(p.desc||"")}</p><span class="price">${money(p.price)}</span></div></article>`).join("")||"<p>لا توجد منتجات متاحة حالياً. تابعنا قريباً.</p>";
 }
-function showProduct(id){const p=products.find(x=>x.id===Number(id));if(!p)return;selectedProductId=p.id;const imgs=galleryImages(p);$("#detailImage").src=imgs[0]||safeImage(p.img);$("#detailImage").hidden=!$("#detailImage").src;$("#detailGallery").innerHTML=imgs.map((src,i)=>`<button type="button" class="gallery-thumb ${i===0?"active":""}" data-gallery-src="${esc(src)}"><img src="${esc(src)}" alt="صورة المنتج ${i+1}"></button>`).join("");$("#detailName").textContent=p.name;$("#detailDescription").textContent=p.desc||"";$("#detailPrice").textContent=money(p.price);$("#productModal").classList.add("show");$("#productModal").setAttribute("aria-hidden","false")}
-
-$("#detailGallery").addEventListener("click",e=>{const b=e.target.closest("[data-gallery-src]");if(!b)return;$("#detailImage").src=b.dataset.gallerySrc;document.querySelectorAll(".gallery-thumb").forEach(x=>x.classList.toggle("active",x===b))});
 function addToCart(id){const x=cart.find(p=>p.id===id);x?x.qty++:cart.push({id,qty:1});saveCart();renderCart();openCart()}
 function renderCart(){cart=cart.filter(x=>products.some(p=>p.id===x.id)&&x.qty>0);const count=cart.reduce((s,x)=>s+x.qty,0),total=cart.reduce((s,x)=>s+Number(products.find(p=>p.id===x.id).price)*x.qty,0);$("#cartCount").textContent=count;$("#cartUnits").textContent=count;$("#cartSubtotal").textContent=money(total);$("#cartTotal").textContent=money(total);$("#checkoutTotal").textContent=money(total);$("#cartItems").innerHTML=cart.length?cart.map(x=>{const p=products.find(y=>y.id===x.id);return `<div class="cart-row"><img src="${p.img}" alt=""><div class="cart-product-copy"><b>${p.name}</b><small>سعر القطعة: ${money(p.price)}</small><small>الكمية: ${x.qty}</small><strong>إجمالي المنتج: ${money(p.price*x.qty)}</strong><button class="remove-item" data-remove="${p.id}">حذف المنتج</button></div><div class="qty"><button data-qty="${p.id}" data-delta="-1">−</button><span>${x.qty}</span><button data-qty="${p.id}" data-delta="1">+</button></div></div>`}).join(""):'<p class="empty-cart">السلة لسه فاضية. اختار المنتجات اللي محتاجها.</p>';saveCart()}
 function openCart(){$("#cartDrawer").classList.add("open");$("#cartDrawer").setAttribute("aria-hidden","false");$("#overlay").classList.add("show")}
 function closeCart(){$("#cartDrawer").classList.remove("open");$("#cartDrawer").setAttribute("aria-hidden","true");$("#overlay").classList.remove("show")}
 function openCheckout(){if(!cart.length){alert("السلة فارغة، أضف منتجات الأول.");return}$("#checkoutModal").classList.add("show");$("#checkoutModal").setAttribute("aria-hidden","false")}
 function closeCheckout(){$("#checkoutModal").classList.remove("show");$("#checkoutModal").setAttribute("aria-hidden","true")}
-$("#productsGrid").addEventListener("click",e=>{const b=e.target.closest("[data-add]"),v=e.target.closest("[data-view]");if(b)addToCart(Number(b.dataset.add));else if(v)showProduct(Number(v.dataset.view))});
-$("#closeProduct").onclick=()=>{$("#productModal").classList.remove("show");$("#productModal").setAttribute("aria-hidden","true")};$("#detailAdd").onclick=()=>{if(selectedProductId)addToCart(selectedProductId);$("#closeProduct").click()};$("#productModal").addEventListener("click",e=>{if(e.target.id==="productModal")$("#closeProduct").click()});
+$("#productsGrid").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)addToCart(Number(b.dataset.add))});
+
 $("#cartItems").addEventListener("click",e=>{const q=e.target.closest("[data-qty]"),r=e.target.closest("[data-remove]");if(r){cart=cart.filter(x=>x.id!==Number(r.dataset.remove));renderCart();return}if(q){const x=cart.find(p=>p.id===Number(q.dataset.qty));if(!x)return;x.qty+=Number(q.dataset.delta);if(x.qty<=0)cart=cart.filter(p=>p!==x);renderCart()}});
 $("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;currentFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderProducts()});
 $("#searchInput").addEventListener("input",renderProducts);$("#sortProducts").addEventListener("change",renderProducts);$("#priceFilter").addEventListener("change",renderProducts);
