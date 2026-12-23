@@ -21,7 +21,7 @@ const publicDir = path.join(__dirname, 'public');
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'https:'], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'], fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'], scriptSrc: ["'self'"], connectSrc: ["'self'"] } }, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 const allowedOrigins = (process.env.CLIENT_ORIGIN || '').split(',').map(x=>x.trim()).filter(Boolean);
-const isManaratVercelOrigin = origin => { try { const u = new URL(origin); return u.protocol === 'https:' && /^minarat-al-islam(?:-[a-z0-9-]+)?\\.vercel\\.app$/i.test(u.hostname); } catch { return false; } };
+const isManaratVercelOrigin = origin => { try { const u = new URL(origin); return u.protocol === 'https:' && /^minarat-al-islam(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(u.hostname); } catch { return false; } };
 app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.includes(origin) || isManaratVercelOrigin(origin)) return cb(null, true); return cb(new Error('Origin not allowed by CORS')); }, credentials: false }));
 app.use(express.json({ limit: '12mb' }));
 app.use(express.static(publicDir, { index: false, maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0 }));
