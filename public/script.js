@@ -31,7 +31,7 @@ $("#clearCartBtn").onclick=()=>{if(cart.length&&confirm("تأكيد إفراغ �
 $("#checkoutForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!cart.length){alert("السلة فارغة، أضف منتجات الأول.");closeCheckout();return}
- const name=$("#customerName").value.trim(),phone=$("#customerPhone").value.trim(),address=$("#customerAddress").value.trim(),notes=$("#orderNotes").value.trim(),normalized=phone.replace(/[\s()+-]/g,"").replace(/^\+?20/,"").replace(/^0/,"");
+ const name=$("#customerName").value.trim(),localPhone=$("#customerPhone").value.trim(),phone="+20"+localPhone,address=$("#customerAddress").value.trim(),notes=$("#orderNotes").value.trim(),normalized=phone.replace(/[\s()+-]/g,"").replace(/^\+?20/,"").replace(/^0/,"");
  if(name.length<2){alert("اكتب الاسم بالكامل بشكل صحيح.");$("#customerName").focus();return}
  if(!/^1[0125][0-9]{8}$/.test(normalized)){alert("من فضلك أدخل رقم موبايل مصري صحيح.");$("#customerPhone").focus();return}
  if(address.length<5){alert("اكتب عنوان التوصيل بالتفصيل.");$("#customerAddress").focus();return}
@@ -65,7 +65,7 @@ ${lines}
 });
 $("#successClose").onclick=()=>{$("#orderSuccessModal").classList.remove("show");$("#orderSuccessModal").setAttribute("aria-hidden","true")};
 $("#openTrack").onclick=()=>{$("#trackModal").classList.add("show");$("#trackModal").setAttribute("aria-hidden","false")};$("#closeTrack").onclick=()=>{$("#trackModal").classList.remove("show");$("#trackModal").setAttribute("aria-hidden","true")};
-$("#trackForm").onsubmit=async e=>{e.preventDefault();const phone=$("#trackPhone").value.trim(),box=$("#trackResults");box.textContent="جاري البحث...";try{const r=await fetch("/api/orders/track?phone="+encodeURIComponent(phone)),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر البحث");box.innerHTML=(d.orders||[]).map(o=>`<article class="track-order"><b>طلب رقم: ${esc(o.code)}</b><span>${({new:"جديد",preparing:"قيد التجهيز",delivered:"تم التسليم",cancelled:"ملغي"})[o.status]||esc(o.status)}</span><small>${new Date(o.createdAt).toLocaleDateString("ar-EG")}</small><p>${(o.items||[]).map(i=>esc(i.name)+" × "+i.quantity).join("، ")}</p><strong>${money(o.total)}</strong></article>`).join("")||"لا توجد طلبات مسجلة بهذا الرقم."}catch(err){box.textContent=err.message}};
+$("#trackForm").onsubmit=async e=>{e.preventDefault();const phone="+20"+$("#trackPhone").value.trim(),box=$("#trackResults");box.textContent="جاري البحث...";try{const r=await fetch("/api/orders/track?phone="+encodeURIComponent(phone)),d=await r.json();if(!r.ok)throw Error(d.error||"تعذر البحث");box.innerHTML=(d.orders||[]).map(o=>`<article class="track-order"><b>طلب رقم: ${esc(o.code)}</b><span>${({new:"جديد",preparing:"قيد التجهيز",delivered:"تم التسليم",cancelled:"ملغي"})[o.status]||esc(o.status)}</span><small>${new Date(o.createdAt).toLocaleDateString("ar-EG")}</small><p>${(o.items||[]).map(i=>esc(i.name)+" × "+i.quantity).join("، ")}</p><strong>${money(o.total)}</strong></article>`).join("")||"لا توجد طلبات مسجلة بهذا الرقم."}catch(err){box.textContent=err.message}};
 $("#orderSuccessModal").addEventListener("click",e=>{if(e.target.id==="orderSuccessModal")$("#successClose").click()});
 
 $("#menuBtn").onclick=()=>$(".desktop-nav").classList.toggle("show");document.querySelectorAll(".desktop-nav a").forEach(a=>a.addEventListener("click",()=>$(".desktop-nav").classList.remove("show")));
