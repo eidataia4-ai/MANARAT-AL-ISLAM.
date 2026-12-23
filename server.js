@@ -254,6 +254,6 @@ app.get('/api/admin/stats',auth,merchantOnly,asyncRoute(async(_req,res)=>{
 }));
 
 app.use((req,res)=>res.status(404).json({error:'المسار غير موجود.'}));
-app.use((err,_req,res,_next)=>{console.error(err);if(err.message==='Origin not allowed by CORS')return res.status(403).json({error:'المصدر غير مسموح.'});res.status(500).json({error:'حدث خطأ في الخادم. حاول مرة أخرى.'});});
+app.use((err,_req,res,_next)=>{console.error('API_ERROR',err?.code||'unknown',err?.message||'');if(String(err?.message||'').toLowerCase().includes('cors'))return res.status(403).json({error:'المصدر غير مسموح.'});const status=Number.isInteger(err?.status)&&err.status>=400&&err.status<500?err.status:500;res.status(status).json({error:status===500?'حدث خطأ في الخادم. حاول مرة أخرى.':clean(err.message)||'الطلب غير صالح.'});});
 const port=Number(process.env.PORT)||3000;
 initialize().then(()=>app.listen(port,'0.0.0.0',()=>console.log(`منارة الإسلام API listening on ${port}`))).catch(err=>{console.error('Database initialization failed:',err);process.exit(1);});
