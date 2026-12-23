@@ -61,3 +61,15 @@ test('server does not rerun schema DDL or overwrite merchant credentials at star
   assert.doesNotMatch(server, /pool\.query\(schema\)/);
   assert.doesNotMatch(server, /ON CONFLICT\(email\) DO UPDATE SET name=EXCLUDED\.name, phone=EXCLUDED\.phone, password_hash=EXCLUDED\.password_hash/);
 });
+
+test('merchant can update the store WhatsApp number and change password securely', () => {
+  assert.match(server, /app\.get\('\/api\/admin\/settings',auth,merchantOnly/);
+  assert.match(server, /app\.put\('\/api\/admin\/settings',auth,merchantOnly/);
+  assert.match(server, /app\.post\('\/api\/auth\/change-password',auth,merchantOnly/);
+  assert.match(server, /bcrypt\.compare\(current,rows\[0\]\.password_hash\)/);
+  assert.match(server, /bcrypt\.hash\(next,12\)/);
+  assert.match(admin, /whatsappSettingsForm/);
+  assert.match(admin, /changePasswordForm/);
+  assert.match(adminHtml, /id="storeWhatsapp"/);
+  assert.match(adminHtml, /id="currentPassword"/);
+});
