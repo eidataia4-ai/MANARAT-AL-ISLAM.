@@ -1,6 +1,6 @@
 let products = [];
 const $ = s => document.querySelector(s);
-let cart = loadCart(), currentFilter = "all", storeConfig = {whatsapp:""};
+let cart = loadCart(), storeConfig = {whatsapp:""};
 function loadCart(){try{const v=JSON.parse(localStorage.getItem("manaratCart")||"[]");return Array.isArray(v)?v:[]}catch{return []}}
 function saveCart(){localStorage.setItem("manaratCart",JSON.stringify(cart))}
 function money(n){return Number(n||0).toLocaleString("en-US")+" ج.م"}
@@ -11,7 +11,7 @@ async function loadStoreConfig(){try{const r=await fetch("/api/store-config"),d=
 async function loadProducts(){try{const r=await fetch("/api/products"),d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر تحميل المنتجات.");products=(d.products||[]).map(p=>({...p,id:Number(p.id),price:Number(p.price),img:p.img||"",desc:p.desc||""}));renderProducts();renderCart()}catch(e){console.error(e);$("#productsGrid").innerHTML="<p>تعذر الاتصال بالمتجر حالياً. حدّث الصفحة بعد قليل.</p>"}}
 function renderProducts(){
  const q=$("#searchInput").value.trim().toLowerCase(),band=$("#priceFilter").value;
- let a=products.filter(p=>{const v=Number(p.price)||0,ok=band==="all"||(band==="0-200"&&v<=200)||(band==="200-500"&&v>200&&v<=500)||(band==="500+"&&v>500);return(currentFilter==="all"||p.category===currentFilter)&&(`${p.name} ${p.category}`).toLowerCase().includes(q)&&ok});
+ let a=products.filter(p=>{const v=Number(p.price)||0,ok=band==="all"||(band==="0-200"&&v<=200)||(band==="200-500"&&v>200&&v<=500)||(band==="500+"&&v>500);return(`${p.name} ${p.category}`).toLowerCase().includes(q)&&ok});
  const sort=$("#sortProducts").value;if(sort==="low")a.sort((x,y)=>x.price-y.price);if(sort==="high")a.sort((x,y)=>y.price-x.price);if(sort==="name")a.sort((x,y)=>x.name.localeCompare(y.name,"ar"));
  $("#productsGrid").innerHTML=a.map(p=>`<article class="product-card"><a class="product-image product-image-link" href="/product/${Number(p.id)}" aria-label="عرض ${esc(p.name)}"><img loading="lazy" src="${esc(galleryImages(p)[0]||safeImage(p.img))}" alt="${esc(p.name)}"><span class="product-tag">${esc(p.category)}</span></a><button class="add-btn" data-add="${Number(p.id)}" aria-label="أضف إلى السلة">+</button><div class="product-info"><a class="product-title" href="/product/${Number(p.id)}">${esc(p.name)}</a><p>${esc(p.desc||"")}</p><span class="price">${money(p.price)}</span></div></article>`).join("")||"<p>لا توجد منتجات متاحة حالياً. تابعنا قريباً.</p>";
 }
@@ -24,7 +24,6 @@ function closeCheckout(){$("#checkoutModal").classList.remove("show");$("#checko
 $("#productsGrid").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)addToCart(Number(b.dataset.add))});
 
 $("#cartItems").addEventListener("click",e=>{const q=e.target.closest("[data-qty]"),r=e.target.closest("[data-remove]");if(r){cart=cart.filter(x=>x.id!==Number(r.dataset.remove));renderCart();return}if(q){const x=cart.find(p=>p.id===Number(q.dataset.qty));if(!x)return;x.qty+=Number(q.dataset.delta);if(x.qty<=0)cart=cart.filter(p=>p!==x);renderCart()}});
-$("#filters").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;currentFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderProducts()});
 $("#searchInput").addEventListener("input",renderProducts);$("#sortProducts").addEventListener("change",renderProducts);$("#priceFilter").addEventListener("change",renderProducts);
 $("#cartBtn").onclick=openCart;$("#closeCart").onclick=closeCart;$("#overlay").onclick=closeCart;$("#checkoutBtn").onclick=()=>{closeCart();openCheckout()};$("#closeCheckout").onclick=closeCheckout;$("#checkoutModal").addEventListener("click",e=>{if(e.target.id==="checkoutModal")closeCheckout()});
 $("#clearCartBtn").onclick=()=>{if(cart.length&&confirm("تأكيد إفراغ السلة؟")){cart=[];renderCart()}};
