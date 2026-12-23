@@ -54,3 +54,5 @@
 
 /* Keep customer WhatsApp contact fixed at the side on every screen size. */
 @media(max-width:720px){.floating-whatsapp{right:10px;left:auto;top:50%;bottom:auto;transform:translateY(-50%);padding:9px 12px;font-size:11px}.floating-whatsapp:hover{transform:translateY(-50%)}.wa-symbol{width:28px;height:28px}}
+
+.country-phone{display:flex;align-items:stretch;direction:ltr;gap:0}.country-phone>span{display:flex;align-items:center;justify-content:center;min-width:76px;padding:0 12px;border:1px solid #d9d0c2;border-right:0;border-radius:10px 0 0 10px;background:#f4f0e8;color:#6e5732;font-weight:800;font-size:13px}.country-phone>input{direction:ltr;text-align:left;min-width:0;flex:1;border-radius:0 10px 10px 0!important}
