@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const { Pool } = pg;
 const required = ['DATABASE_URL'];
 for (const key of required) if (!process.env[key]) { console.error(`Missing environment variable: ${key}`); process.exit(1); }
-const JWT_SECRET = JWT_SECRET || process.env.SESSION_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 32) { console.error('Set JWT_SECRET or SESSION_SECRET (32+ characters).'); process.exit(1); }
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 });
 const app = express();
