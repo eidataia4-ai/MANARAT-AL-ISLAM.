@@ -253,60 +253,6 @@ app.get('/api/admin/stats',auth,merchantOnly,asyncRoute(async(_req,res)=>{
  res.json({stats:rows[0]});
 }));
 
-app.get('/api/products',asyncRoute(async(_req,res)=>{const {rows}=await pool.query('SELECT id,name,description AS desc,category,price::float AS price,image AS img FROM products WHERE active=true ORDER BY created_at DESC');res.json({products:rows});}));
-app.post('/api/products',auth,merchantOnly,asyncRoute(async(req,res)=>{const {name,description='',category,price,image=''}=req.body;const n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(n.length<2||n.length>120||!c||c.length>50||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج والصورة.'});const {rows}=await pool.query('INSERT INTO products(name,description,category,price,image) VALUES($1,$2,$3,$4,$5) RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img]);res.status(201).json({product:rows[0]});}));
-app.put('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id),{name,description='',category,price,image=''}=req.body,n=clean(name),c=clean(category),p=Number(price),img=String(image||'');if(!Number.isSafeInteger(id)||n.length<2||n.length>120||!c||c.length>50||!Number.isFinite(p)||p<0||img.length>10_800_000)return res.status(400).json({error:'راجع بيانات المنتج.'});const {rows}=await pool.query('UPDATE products SET name=$1,description=$2,category=$3,price=$4,image=$5,updated_at=NOW() WHERE id=$6 AND active=true RETURNING id,name,description AS desc,category,price::float AS price,image AS img',[n,clean(description).slice(0,500),c,p,img,id]);if(!rows[0])return res.status(404).json({error:'المنتج غير موجود.'});res.json({product:rows[0]});}));
-app.delete('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id);const result=await pool.query('UPDATE products SET active=false,updated_at=NOW() WHERE id=$1 AND active=true',[id]);if(!result.rowCount)return res.status(404).json({error:'المنتج غير موجود.'});res.json({ok:true});}));
-
-app.post('/api/orders',asyncRoute(async(req,res)=>{
-  const {name,phone,address,notes='',items}=req.body||{};
-  const customerName=clean(name),customerPhone=clean(phone),deliveryAddress=clean(address);
-  const phoneDigits=customerPhone.replace(/[^0-9]/g,'');
-  if(customerName.length<2||customerName.length>100)return res.status(400).json({error:'اكتب اسم العميل بشكل صحيح (من حرفين إلى 100 حرف).',field:'name'});
-  const localPhone=phoneDigits.startsWith('20')?phoneDigits.slice(2):phoneDigits;
-  const normalizedPhone=localPhone.startsWith('0')?localPhone.slice(1):localPhone;
-  if(!/^[0-9 +()-]{10,20}$/.test(customerPhone)||!/^1[0125][0-9]{8}$/.test(normalizedPhone))return res.status(400).json({error:'رقم الهاتف غير صحيح. اكتب رقم موبايل مصري 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015، بدون كود الدولة.',field:'phone'});
-  if(deliveryAddress.length<5||deliveryAddress.length>500)return res.status(400).json({error:'اكتب عنوان التوصيل بالتفصيل (5 أحرف على الأقل).',field:'address'});
-  if(!Array.isArray(items)||!items.length||items.length>50)return res.status(400).json({error:'السلة فارغة أو عدد المنتجات غير صالح. ارجع للسلة وأضف المنتجات من جديد.',field:'items'});
-  let customerId=null;const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');if(token){try{const payload=jwt.verify(token,process.env.JWT_SECRET,{issuer:'manarat-al-islam'});if(payload.role==='customer')customerId=Number(payload.sub);}catch{}}
-  const ids=[...new Set(items.map(x=>Number(x?.id)))];
-  if(ids.some(x=>!Number.isSafeInteger(x)||x<=0))return res.status(400).json({error:'تعذر تحديد أحد المنتجات في السلة. احذف المنتجات من السلة وأضفها مرة أخرى.',field:'product_id'});
-  const client=await pool.connect();
-  try{
-    await client.query('BEGIN');
-    const {rows:products}=await client.query('SELECT id,name,price::float AS price FROM products WHERE active=true AND id=ANY($1::bigint[]) FOR SHARE',[ids]);
-    if(products.length!==ids.length){await client.query('ROLLBACK');return res.status(400).json({error:'أحد المنتجات لم يعد متاحاً. حدّث المتجر ثم أضفه للسلة مرة أخرى.',field:'product_unavailable'});}
-    const byId=new Map(products.map(p=>[Number(p.id),p]));let total=0;const normalized=[];
-    for(const item of items){
-      const product=byId.get(Number(item?.id)),qty=Number(item?.qty);
-      if(!product||!Number.isInteger(qty)||qty<1||qty>99){await client.query('ROLLBACK');return res.status(400).json({error:'كمية أحد المنتجات غير صحيحة. عدّل الكمية في السلة وحاول مرة أخرى.',field:'quantity'});}
-      const line=product.price*qty;total+=line;normalized.push({...product,qty,line});
-    }
-    const code='AT-'+crypto.randomBytes(5).toString('hex').toUpperCase();
-    const inserted=await client.query(`INSERT INTO orders(order_code,customer_id,customer_name,customer_phone,address,notes,total) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,order_code,status,total::float AS total,created_at`,[code,customerId,customerName,customerPhone,deliveryAddress,clean(notes).slice(0,500),total]);
-    const order=inserted.rows[0];
-    for(const p of normalized)await client.query('INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity,line_total) VALUES($1,$2,$3,$4,$5,$6)',[order.id,p.id,p.name,p.price,p.qty,p.line]);
-    await client.query('COMMIT');
-    res.set('Cache-Control','no-store');
-    res.status(201).json({ok:true,message:'تم تسجيل الطلب بنجاح.',order:{...order,code:order.order_code,items:normalized.map(p=>({id:p.id,name:p.name,price:p.price,qty:p.qty}))}});
-  }catch(e){await client.query('ROLLBACK');console.error('ORDER_CREATE_FAILED',e?.code||'unknown',e?.message||'');throw e;}finally{client.release();}
-}));
-app.get('/api/orders/track',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-7',legacyHeaders:false}),asyncRoute(async(req,res)=>{const digits=clean(req.query.phone).replace(/\D/g,'');const local=digits.startsWith('20')?digits.slice(2):digits;const normalized=local.startsWith('0')?local.slice(1):local;if(!/^1[0125][0-9]{8}$/.test(normalized))return res.status(400).json({error:'اكتب رقم موبايل مصري صحيح.'});const {rows}=await pool.query(`SELECT o.order_code AS code,o.customer_name AS name,o.status,o.total::float AS total,o.created_at AS "createdAt",COALESCE(json_agg(json_build_object('name',i.product_name,'quantity',i.quantity)) FILTER(WHERE i.id IS NOT NULL),'[]') AS items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE regexp_replace(o.customer_phone,'[^0-9]','','g') IN ($1,$2,$3) GROUP BY o.id ORDER BY o.created_at DESC LIMIT 10`,[normalized,'0'+normalized,'20'+normalized]);res.set('Cache-Control','no-store');res.json({orders:rows});}));
-app.get('/api/orders/mine',auth,asyncRoute(async(req,res)=>{if(req.user.role!=='customer')return res.status(403).json({error:'حساب عميل فقط.'});const {rows}=await pool.query(`SELECT o.id,o.order_code AS code,o.customer_name AS name,o.customer_phone AS phone,o.address,o.notes,o.status,o.total::float AS total,o.created_at AS "createdAt",COALESCE(json_agg(json_build_object('name',i.product_name,'price',i.unit_price::float,'qty',i.quantity)) FILTER(WHERE i.id IS NOT NULL),'[]') AS items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE o.customer_id=$1 GROUP BY o.id ORDER BY o.created_at DESC`,[req.user.sub]);res.json({orders:rows});}));
-app.get('/api/orders',auth,merchantOnly,asyncRoute(async(_req,res)=>{const {rows}=await pool.query(`SELECT o.id,o.order_code AS code,o.customer_name AS name,o.customer_phone AS phone,o.address,o.notes,o.status,o.total::float AS total,o.created_at AS "createdAt",o.completed_at AS "completedAt",COALESCE(json_agg(json_build_object('id',i.product_id,'name',i.product_name,'price',i.unit_price::float,'qty',i.quantity)) FILTER(WHERE i.id IS NOT NULL),'[]') AS items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id GROUP BY o.id ORDER BY o.created_at DESC`);res.json({orders:rows});}));
-app.patch('/api/orders/:id/status',auth,merchantOnly,asyncRoute(async(req,res)=>{
-  const id=Number(req.params.id),status=clean(req.body.status);
-  if(!Number.isSafeInteger(id)||!['new','preparing','delivered','cancelled'].includes(status))return res.status(400).json({error:'حالة الطلب غير صحيحة.'});
-  const {rows}=await pool.query(
-    "UPDATE orders SET status=$1::varchar(20), completed_at=CASE WHEN $1::varchar(20)=$3::varchar(20) THEN NOW() ELSE NULL END WHERE id=$2 RETURNING id,order_code AS code,status,total::float AS total",
-    [status,id,'delivered']
-  );
-  if(!rows[0])return res.status(404).json({error:'الطلب غير موجود.'});
-  res.json({order:rows[0]});
-}));
-app.delete('/api/orders/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const result=await pool.query('DELETE FROM orders WHERE id=$1',[Number(req.params.id)]);if(!result.rowCount)return res.status(404).json({error:'الطلب غير موجود.'});res.json({ok:true});}));
-app.get('/api/admin/stats',auth,merchantOnly,asyncRoute(async(_req,res)=>{const {rows}=await pool.query(`SELECT COUNT(*)::int AS all_orders,COUNT(*) FILTER(WHERE status='new')::int AS new_orders,COUNT(*) FILTER(WHERE status='preparing')::int AS preparing_orders,COUNT(*) FILTER(WHERE status='delivered')::int AS delivered_orders,COALESCE(SUM(total) FILTER(WHERE status='delivered'),0)::float AS delivered_sales,(SELECT COUNT(*)::int FROM products WHERE active=true) AS products_count,(SELECT COUNT(*)::int FROM users WHERE role='customer') AS customers_count FROM orders`);res.json({stats:rows[0]});}));
-
 app.use((req,res)=>res.status(404).json({error:'المسار غير موجود.'}));
 app.use((err,_req,res,_next)=>{console.error(err);if(err.message==='Origin not allowed by CORS')return res.status(403).json({error:'المصدر غير مسموح.'});res.status(500).json({error:'حدث خطأ في الخادم. حاول مرة أخرى.'});});
 const port=Number(process.env.PORT)||3000;
