@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eee8df">
+  <title>AL_TOOP - STORY | لمسات تكمّل بيتك</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=orderfix2">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="site-header glass">
+    <a class="brand" href="#" aria-label="AL_TOOP STORY"><span class="brand-mark">A<span>T</span></span><span class="brand-name">AL_TOOP <b>- STORY</b><small>إكسسوارات منزلية</small></span></a>
+    <nav class="desktop-nav">
+      <a href="#home">الرئيسية</a><a href="#collections">الأقسام</a><a href="#products">المتجر</a><a href="#about">عن المتجر</a><a href="#contact">تواصل معنا</a>
+    </nav>
+    <div class="header-actions"><button class="icon-btn" id="themeBtn" aria-label="تغيير المظهر">◐</button><button class="icon-btn cart-trigger" id="cartBtn" aria-label="السلة">♧<i id="cartCount">0</i></button><button class="menu-btn" id="menuBtn" aria-label="فتح القائمة">☰</button></div>
+  </header>
+  <main>
+    <section class="hero" id="home"><div class="hero-copy"><span class="eyebrow"><i></i>تفاصيل صغيرة… فرق كبير</span><h1>خلّي لكل ركن<br><em>حكايته الخاصة.</em></h1><p>اختيارات منزلية وإكسسوارات أنيقة تضيف لمسة دافئة وشخصية لكل مساحة في بيتك.</p><div class="hero-buttons"><a class="btn btn-dark" href="#products">اكتشف المجموعة <span>↙</span></a><a class="text-link" href="#collections">تصفّح الأقسام</a></div><div class="hero-note"><span class="note-line"></span><span>مختارة بعناية لتفاصيل يومك</span></div></div>
+      <div class="hero-visual"><div class="hero-image-wrap"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1100&q=85" alt="ديكور منزل أنيق"></div><div class="floating-card glass"><span class="floating-icon">✳</span><div><b>لمسة مختلفة</b><small>تكمّل جمال بيتك</small></div></div><span class="hero-stamp">A / T<br><small>STORY</small></span></div>
+    </section>
+    <section class="ticker"><div><span>AL_TOOP - STORY</span> ✳ تفاصيل المنزل ✳ جمال يومي ✳ AL_TOOP - STORY ✳ تفاصيل المنزل ✳ جمال يومي ✳</div></section>
+    <section class="section collections-section" id="collections"><div class="section-heading"><div><span class="eyebrow">٠١ / الأقسام</span><h2>اختار لمستك</h2></div><p>تفاصيل بسيطة، لكنها تصنع إحساساً مختلفاً في كل زاوية.</p></div><div class="collection-grid">
+      <a class="collection-card collection-large" href="#products" data-category="ديكور"><img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=80" alt="ديكور منزلي"><span>01</span><div><small>أناقة المنزل</small><h3>ديكور ولمسات</h3></div><b>↙</b></a>
+      <a class="collection-card" href="#products" data-category="إكسسوارات"><img src="https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=700&q=80" alt="إكسسوارات"><span>02</span><div><small>تفاصيل صغيرة</small><h3>إكسسوارات منزلية</h3></div><b>↙</b></a>
+      <a class="collection-card" href="#products" data-category="تنظيم"><img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=700&q=80" alt="تنظيم المنزل"><span>03</span><div><small>تنظيم ذكي</small><h3>تنظيم وأناقة</h3></div><b>↙</b></a>
+    </div></section>
+    <section class="section products-section" id="products"><div class="section-heading"><div><span class="eyebrow">٠٢ / المنتجات</span><h2>قطع تستحق مكانها</h2></div><p>اكتشف مجموعة مختارة من الإكسسوارات والرفايع المنزلية.</p></div>
+      <div class="product-toolbar"><div class="filters" id="filters"><button class="filter active" data-filter="all">الكل</button><button class="filter" data-filter="ديكور">ديكور ولمسات</button><button class="filter" data-filter="إكسسوارات">إكسسوارات</button><button class="filter" data-filter="تنظيم">تنظيم وأناقة</button></div><div class="shop-tools"><label class="search-box">⌕ <input id="searchInput" placeholder="ابحث عن منتج..."></label>
+        <select id="sortProducts" class="sort-select" aria-label="ترتيب المنتجات"><option value="default">ترتيب المنتجات</option><option value="low">السعر: الأقل أولاً</option><option value="high">السعر: الأعلى أولاً</option><option value="name">الاسم: أ إلى ي</option></select>
+        <select id="priceFilter" class="sort-select" aria-label="فلترة حسب السعر"><option value="all">كل الأسعار</option><option value="0-200">حتى 200 جنيه</option><option value="200-500">من 200 إلى 500 جنيه</option><option value="500+">أكثر من 500 جنيه</option></select>
+      </div></div><div class="products-grid" id="productsGrid"></div>
+    </section>
+    <section class="feature-band" id="about"><div class="feature-image"><img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=85" alt="تفاصيل منزلية"></div><div class="feature-copy"><span class="eyebrow">حكاية المتجر / ٠٣</span><h2>بيتك يشبهك،<br><em>وتفاصيله تحكي عنك.</em></h2><p>في AL_TOOP - STORY نهتم بالتفاصيل الصغيرة التي تجعل البيت أكثر دفئاً وراحة. اختيارات عملية بلمسة عصرية تناسب ذوقك.</p><a href="#contact" class="text-link">اعرف أكثر عنّا ↙</a></div></section>
+    <section class="newsletter section"><div><span class="eyebrow">رسالة من المتجر</span><h2>خليك قريب من كل جديد</h2><p>تابع أحدث القطع والأفكار المنزلية.</p></div><a class="btn btn-outline" href="#contact">تواصل معنا <span>↙</span></a></section>
+  </main>
+  <footer id="contact"><div class="footer-top"><a class="brand footer-brand" href="#"><span class="brand-mark">A<span>T</span></span><span class="brand-name">AL_TOOP <b>- STORY</b><small>إكسسوارات منزلية</small></span></a><p>تفاصيل صغيرة تصنع حكاية بيتك.</p><a class="btn btn-light" id="whatsappLink" href="https://wa.me/201107862672" target="_blank" rel="noopener">تواصل عبر واتساب ↗</a></div><div class="footer-bottom"><span>© <span id="year"></span> AL_TOOP - STORY</span><span>جميع الحقوق محفوظة</span><a href="#home">العودة للأعلى ↑</a></div></footer>
+  <aside class="cart-drawer glass" id="cartDrawer" aria-hidden="true"><div class="drawer-head"><h3>سلة مشترياتك</h3><button id="closeCart" class="icon-btn">✕</button></div><div id="cartItems" class="cart-items"><p class="empty-cart">السلة لسه فاضية.</p></div><div class="drawer-bottom"><div class="cart-summary"><div><span>عدد القطع</span><b id="cartUnits">0</b></div><div><span>المجموع الفرعي</span><b id="cartSubtotal">0 ج.م</b></div><div><span>التوصيل</span><b>يُحدد عند التأكيد</b></div></div><div class="total"><span>الإجمالي النهائي للمنتجات</span><b id="cartTotal">0 ج.م</b></div><small class="checkout-hint">التوصيل يُحدد مع المتجر ولا يدخل في الإجمالي الحالي.</small><button class="btn btn-dark full" id="checkoutBtn">إتمام الطلب ↗</button><button class="clear-cart" id="clearCartBtn" type="button">إفراغ السلة</button></div></aside>
+  <div class="checkout-modal" id="checkoutModal" aria-hidden="true"><form class="checkout-card glass" id="checkoutForm"><div class="drawer-head"><h3>تأكيد بيانات الطلب</h3><button type="button" class="icon-btn" id="closeCheckout">✕</button></div>
+    <label>الاسم بالكامل<input id="customerName" required maxlength="80" placeholder="اكتب اسمك"></label><label>رقم الموبايل (إجباري لتسجيل بيانات الطلب والتواصل)<input id="customerPhone" required inputmode="tel" autocomplete="tel" pattern="[0-9+ ()-]{8,20}" placeholder="01xxxxxxxxx"></label>
+    <label>عنوان التوصيل بالتفصيل<textarea id="customerAddress" required rows="3" maxlength="300" placeholder="المحافظة، المنطقة، الشارع، رقم العقار..."></textarea></label><label>ملاحظات على الطلب (اختياري)<textarea id="orderNotes" rows="2" maxlength="300" placeholder="أي تفاصيل إضافية"></textarea></label>
+    <div class="payment-choice"><span>طريقة الدفع</span><strong>الدفع نقداً عند الاستلام</strong></div><div class="checkout-total"><span>إجمالي المنتجات</span><b id="checkoutTotal">0 ج.م</b></div><button class="btn btn-dark full" type="submit">تأكيد الطلب على الموقع</button>
+    <small class="checkout-hint">سيتم تسجيل طلبك على الموقع أولاً وإظهار رقم تأكيد، وبعدها تقدر تبعت تفاصيله للمتجر عبر واتساب. إجمالي المنتجات لا يشمل التوصيل؛ المتجر يؤكد تكلفة التوصيل معك.</small>
+  </form></div>
+  <div class="checkout-modal" id="orderSuccessModal" aria-hidden="true"><section class="checkout-card glass success-card" role="dialog" aria-modal="true" aria-labelledby="successTitle"><div class="success-icon">✓</div><h2 id="successTitle">تم استلام طلبك بنجاح</h2><p>تم تسجيل طلبك على الموقع وحفظه في قائمة طلبات المتجر.</p><div class="success-code">رقم الطلب <b id="successOrderCode">—</b></div><div id="successOrderDetails" class="success-details"></div><a id="successWhatsApp" class="btn btn-dark full" href="#" target="_blank" rel="noopener">إرسال تفاصيل الطلب عبر واتساب ↗</a><button id="successClose" class="btn btn-outline full" type="button">العودة للمتجر</button><small class="checkout-hint">طلبك مسجل بالفعل على الموقع. إرسال واتساب خطوة إضافية لإبلاغ المتجر فوراً.</small></section></div>
+  <div class="overlay" id="overlay"></div><script src="script.js?v=orderfix2"></script>
+</body></html>
