@@ -21,3 +21,11 @@
 .track-order{padding:12px;border:1px solid #b9a98e;border-radius:12px;display:grid;gap:6px}
 .track-order span{color:#8b6b36;font-weight:700}
 @media(max-width:600px){.islamic-pattern{min-height:280px}.collection-art{min-height:150px}.product-detail-card{width:min(94vw,480px)}}
+
+/* Homeware category refresh */
+.islamic-pattern{background:radial-gradient(circle at 50% 35%,#d7c29a 0 2%,transparent 2.5%),linear-gradient(135deg,#51412f,#9b7952 48%,#2d2923)}
+.islamic-pattern:after{content:"⌂";font-family:Cairo,Arial,sans-serif;font-size:clamp(180px,30vw,300px);color:#f0dfc2}
+.collection-art{background:radial-gradient(circle,#b99a64,#51402b 75%)}
+.art-one:after{content:"🍳"}.art-two:after{content:"🍽️"}.art-three:after{content:"🧺"}
+.islamic-feature{background:linear-gradient(135deg,#51412f,#9b7952 48%,#2d2923)}
+.islamic-feature:after{content:"⌂";font-size:clamp(150px,24vw,260px);color:#ead9b5}
