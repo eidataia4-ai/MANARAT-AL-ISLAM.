@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL(path, import.meta.url), 'utf8');
+const [server, home, client, product, admin, css, adminHtml] = await Promise.all([
+  read('../server.js'), read('../public/index.html'), read('../public/script.js'),
+  read('../public/product.js'), read('../public/admin.js'), read('../public/style.css'),
+  read('../public/admin.html')
+]);
+
+test('numeric product URLs are accepted by the server route', () => {
+  assert.match(server, /if \(!\/\^\\d\+\$\/\.test\(req\.params\.id\)\)/);
+  const routePattern = /^\d+$/;
+  assert.equal(routePattern.test('123'), true);
+  assert.equal(routePattern.test('abc'), false);
+});
+
+test('customer product cards link to the dedicated product page', () => {
+  assert.match(client, /href="\/product\/\$\{Number\(p\.id\)\}"/);
+  assert.match(server, /app\.get\('\/product\/:id'/);
+  assert.match(product, /productThumbs/);
+  assert.match(product, /slice\(0,5\)/);
+});
+
+test('product page and home page share the same cart storage contract', () => {
+  assert.match(client, /localStorage\.getItem\("manaratCart"\)/);
+  assert.match(product, /localStorage\.getItem\("manaratCart"\)/);
+  assert.match(product, /cart\.push\(\{id:pid,qty:1\}\)/);
+  assert.match(client, /function addToCart\(id\)/);
+});
+
+test('redundant inline product modal is removed', () => {
+  assert.doesNotMatch(home, /id="productModal"/);
+  assert.doesNotMatch(client, /productModal|showProduct\(/);
+});
+
+test('WhatsApp contact stays fixed at the side on mobile and desktop', () => {
+  assert.match(css, /\.floating-whatsapp\{position:fixed/);
+  assert.match(css, /@media\(max-width:720px\)\{\.floating-whatsapp\{right:10px;left:auto;top:50%;bottom:auto/);
+  assert.match(home, /id="whatsappLink"/);
+});
+
+test('admin supports up to five product images and protected merchant operations', () => {
+  assert.match(admin, /files\.length>5/);
+  assert.match(admin, /images:draftImages/);
+  assert.match(adminHtml, /id="imageFiles"/);
+  assert.match(server, /const merchantOnly/);
+  assert.match(server, /app\.post\('\/products',auth,merchantOnly/);
+});
+
+test('order creation recalculates prices from the database inside a transaction', () => {
+  assert.match(server, /await client\.query\('BEGIN'\)/);
+  assert.match(server, /SELECT id,name,price::float AS price FROM products WHERE active=true/);
+  assert.match(server, /await client\.query\('COMMIT'\)/);
+});
