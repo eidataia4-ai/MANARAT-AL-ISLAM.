@@ -6,18 +6,11 @@
 
 /* Manarat Al Islam additions */
 .brand-mark{font-family:"Cairo",sans-serif;font-size:25px;font-weight:800}
-.islamic-pattern{width:100%;height:100%;min-height:360px;border-radius:48% 48% 5px 5px;background:radial-gradient(circle at 50% 35%,#d7c29a 0 2%,transparent 2.5%),repeating-conic-gradient(from 0deg at 50% 50%,#263b31 0deg 15deg,#314b3e 15deg 30deg);position:relative;overflow:hidden}
-.islamic-pattern:after{content:"۞";position:absolute;inset:0;display:grid;place-items:center;color:#e8d9b7;font-size:clamp(110px,22vw,230px);text-shadow:0 10px 35px #0005}
-.collection-art{height:100%;min-height:190px;display:grid;place-items:center;font-size:clamp(70px,10vw,130px);color:#ead9b5;background:radial-gradient(circle,#496653,#263b31 70%)}
-.art-two{background:radial-gradient(circle,#b99a64,#51402b 75%)}
-.art-three{background:radial-gradient(circle,#d7c8a7,#60543d 75%)}
-.islamic-feature{display:grid;place-items:center;font-size:clamp(120px,20vw,230px);color:#ead9b5;background:repeating-linear-gradient(45deg,#263b31 0 18px,#304a3c 18px 36px)}
-.product-title{border:0;background:transparent;padding:0;color:inherit;font:inherit;font-weight:800;text-align:right;cursor:pointer}
-.product-title:hover{color:var(--accent)}
-.product-detail-card{max-height:90vh;overflow:auto}
-.detail-image{width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#eee8df}
-.detail-image[hidden]{display:none}
-.track-results{display:grid;gap:10px;margin-top:14px;max-height:300px;overflow:auto}
-.track-order{padding:12px;border:1px solid #b9a98e;border-radius:12px;display:grid;gap:6px}
-.track-order span{color:#8b6b36;font-weight:700}
+.islamic-pattern{width:100%;height:100%;min-height:360px;border-radius:48% 48% 5px 5px;background:linear-gradient(135deg,#d8c4a5,#a88d6d 48%,#6d5843);position:relative;overflow:hidden}
+.islamic-pattern:before{content:"";position:absolute;inset:12% 16%;border:1px solid #fff8;border-radius:48% 48% 4px 4px;background:repeating-linear-gradient(0deg,#ffffff12 0 1px,transparent 1px 26px),linear-gradient(145deg,#ffffff30,#4b392522)}
+.islamic-pattern:after{content:"⌂";position:absolute;inset:0;display:grid;place-items:center;color:#f5ead8;font-size:clamp(110px,22vw,230px);text-shadow:0 10px 35px #0003}
+.collection-art{height:100%;min-height:190px;display:grid;place-items:center;font-size:clamp(70px,10vw,130px);color:#f4eadc;background:radial-gradient(circle,#b89c78,#594735 75%)}
+.art-two{background:radial-gradient(circle,#c8b69a,#6a5945 75%)}
+.art-three{background:radial-gradient(circle,#d7c8b1,#75624d 75%)}
+.islamic-feature{display:grid;place-items:center;font-size:clamp(120px,20vw,230px);color:#f4eadc;background:repeating-linear-gradient(45deg,#88745c 0 18px,#9b866b 18px 36px)}
 @media(max-width:600px){.islamic-pattern{min-height:280px}.collection-art{min-height:150px}.product-detail-card{width:min(94vw,480px)}}
