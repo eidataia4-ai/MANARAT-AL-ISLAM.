@@ -71,7 +71,7 @@ app.get('/', (_req,res)=>res.sendFile(path.join(publicDir,'index.html')));
 app.get(['/admin','/merchant'], (_req,res)=>res.sendFile(path.join(publicDir,'admin.html')));
 app.get('/api/health', asyncRoute(async (_req,res)=>{ await pool.query('SELECT 1'); res.json({ ok:true, service:'منارة الإسلام - STORY API', database:'connected' }); }));
 
-app.get('/api/store-config', (_req,res)=>{const phone=clean(process.env.STORE_WHATSAPP).replace(/\\D/g,'');res.set('Cache-Control','no-store');res.json({name:'منارة الإسلام',whatsapp:phone});});
+app.get('/api/store-config', (_req,res)=>{const phone=clean(process.env.STORE_WHATSAPP).replace(/\D/g,'');res.set('Cache-Control','no-store');res.json({name:'منارة الإسلام',whatsapp:phone});});
 
 async function verifyAdminPassword(password, stored) {
   const parts=String(stored||'').split(':');
@@ -83,7 +83,7 @@ async function verifyAdminPassword(password, stored) {
 app.post('/api/auth/login',asyncRoute(async(req,res)=>{
   const identifier=clean(req.body.email||req.body.phone),password=String(req.body.password||'');
   if(!identifier||!password||password.length>256)return res.status(400).json({error:'اكتب بيانات الدخول بشكل صحيح.'});
-  const digits=identifier.replace(/\\D/g,'');
+  const digits=identifier.replace(/\D/g,'');
   const {rows}=await pool.query(
     `SELECT id,email,phone,display_name,password_hash,role,is_active
        FROM admin_users
@@ -105,7 +105,7 @@ app.get('/api/auth/me',auth,asyncRoute(async(req,res)=>{
 async function resolveCategoryId(name){
   const value=clean(name);
   if(!value)return null;
-  const slug=value.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'category';
+  const slug=value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'category';
   const {rows}=await pool.query(
     `INSERT INTO categories(name,slug) VALUES($1,$2)
      ON CONFLICT(name) DO UPDATE SET is_active=true,updated_at=NOW()
@@ -117,8 +117,8 @@ async function resolveCategoryId(name){
 async function normalizeProductImage(value){
   const raw=String(value||'').trim();
   if(!raw)return null;
-  if(/^https:\\/\\//i.test(raw))return raw;
-  const match=raw.match(/^data:image\\/(png|jpeg|webp);base64,([a-z0-9+/=]+)$/i);
+  if(/^https:\/\//i.test(raw))return raw;
+  const match=raw.match(/^data:image\/(png|jpeg|webp);base64,([a-z0-9+/=]+)$/i);
   if(!match)throw Object.assign(new Error('رابط الصورة غير صالح.'),{status:400});
   if(!process.env.BLOB_READ_WRITE_TOKEN)throw Object.assign(new Error('رفع الصور غير مفعّل على الاستضافة حالياً.'),{status:503});
   const buffer=Buffer.from(match[2],'base64');
@@ -139,7 +139,7 @@ async function productRows(where='p.status=\'active\'',params=[]){
 app.get('/api/products',asyncRoute(async(req,res)=>{
  const all=req.query.all==='1';
  if(all){
-   const token=(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');
+   const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
    let payload;try{payload=jwt.verify(token,JWT_SECRET,{issuer:'manarat-al-islam'});}catch{}
    if(payload?.role!=='merchant')return res.status(401).json({error:'سجل دخول الإدارة أولاً.'});
    const admin=await pool.query('SELECT id FROM admin_users WHERE id=$1 AND is_active=true',[payload.sub]);
@@ -153,7 +153,7 @@ app.post('/api/products',auth,merchantOnly,asyncRoute(async(req,res)=>{
  const {name,description='',category,price,image=''}=req.body||{},n=clean(name),c=clean(category),p=Number(price);
  if(n.length<2||n.length>120||!c||c.length>80||!Number.isFinite(p)||p<0)return res.status(400).json({error:'راجع بيانات المنتج والسعر والقسم.'});
  const categoryId=await resolveCategoryId(c),img=await normalizeProductImage(image);
- const slug=n.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,'-').replace(/^-|-$/g,'')+'-'+crypto.randomBytes(4).toString('hex');
+ const slug=n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')+'-'+crypto.randomBytes(4).toString('hex');
  const client=await pool.connect();
  try{await client.query('BEGIN');
   const {rows}=await client.query(`INSERT INTO products(name,slug,description,category_id,price,status)
@@ -184,7 +184,7 @@ app.delete('/api/products/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{
 
 app.post('/api/orders',asyncRoute(async(req,res)=>{
  const {name,phone,address,notes='',items}=req.body||{},customerName=clean(name),customerPhone=clean(phone),deliveryAddress=clean(address);
- const digits=customerPhone.replace(/\\D/g,''),local=digits.startsWith('20')?digits.slice(2):digits,normalized=local.startsWith('0')?local.slice(1):local;
+ const digits=customerPhone.replace(/\D/g,''),local=digits.startsWith('20')?digits.slice(2):digits,normalized=local.startsWith('0')?local.slice(1):local;
  if(customerName.length<2||customerName.length>100)return res.status(400).json({error:'اكتب اسم العميل بشكل صحيح.'});
  if(!/^1[0125][0-9]{8}$/.test(normalized))return res.status(400).json({error:'رقم الهاتف المصري غير صحيح.'});
  if(deliveryAddress.length<5||deliveryAddress.length>500)return res.status(400).json({error:'اكتب عنوان التوصيل بالتفصيل.'});
@@ -211,7 +211,7 @@ app.post('/api/orders',asyncRoute(async(req,res)=>{
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }));
 app.get('/api/orders/track',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-7',legacyHeaders:false}),asyncRoute(async(req,res)=>{
- const digits=clean(req.query.phone).replace(/\\D/g,''),local=digits.startsWith('20')?digits.slice(2):digits,normalized=local.startsWith('0')?local.slice(1):local;
+ const digits=clean(req.query.phone).replace(/\D/g,''),local=digits.startsWith('20')?digits.slice(2):digits,normalized=local.startsWith('0')?local.slice(1):local;
  if(!/^1[0125][0-9]{8}$/.test(normalized))return res.status(400).json({error:'اكتب رقم موبايل مصري صحيح.'});
  const {rows}=await pool.query(`SELECT o.order_number AS code,o.customer_name AS name,
   CASE o.status WHEN 'pending' THEN 'new' WHEN 'confirmed' THEN 'preparing' WHEN 'processing' THEN 'preparing' WHEN 'shipped' THEN 'preparing' ELSE o.status END AS status,
@@ -268,7 +268,7 @@ app.post('/api/orders',asyncRoute(async(req,res)=>{
   if(!/^[0-9 +()-]{10,20}$/.test(customerPhone)||!/^1[0125][0-9]{8}$/.test(normalizedPhone))return res.status(400).json({error:'رقم الهاتف غير صحيح. اكتب رقم موبايل مصري 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015، بدون كود الدولة.',field:'phone'});
   if(deliveryAddress.length<5||deliveryAddress.length>500)return res.status(400).json({error:'اكتب عنوان التوصيل بالتفصيل (5 أحرف على الأقل).',field:'address'});
   if(!Array.isArray(items)||!items.length||items.length>50)return res.status(400).json({error:'السلة فارغة أو عدد المنتجات غير صالح. ارجع للسلة وأضف المنتجات من جديد.',field:'items'});
-  let customerId=null;const token=(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');if(token){try{const payload=jwt.verify(token,process.env.JWT_SECRET,{issuer:'manarat-al-islam'});if(payload.role==='customer')customerId=Number(payload.sub);}catch{}}
+  let customerId=null;const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');if(token){try{const payload=jwt.verify(token,process.env.JWT_SECRET,{issuer:'manarat-al-islam'});if(payload.role==='customer')customerId=Number(payload.sub);}catch{}}
   const ids=[...new Set(items.map(x=>Number(x?.id)))];
   if(ids.some(x=>!Number.isSafeInteger(x)||x<=0))return res.status(400).json({error:'تعذر تحديد أحد المنتجات في السلة. احذف المنتجات من السلة وأضفها مرة أخرى.',field:'product_id'});
   const client=await pool.connect();
@@ -291,7 +291,7 @@ app.post('/api/orders',asyncRoute(async(req,res)=>{
     res.status(201).json({ok:true,message:'تم تسجيل الطلب بنجاح.',order:{...order,code:order.order_code,items:normalized.map(p=>({id:p.id,name:p.name,price:p.price,qty:p.qty}))}});
   }catch(e){await client.query('ROLLBACK');console.error('ORDER_CREATE_FAILED',e?.code||'unknown',e?.message||'');throw e;}finally{client.release();}
 }));
-app.get('/api/orders/track',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-7',legacyHeaders:false}),asyncRoute(async(req,res)=>{const digits=clean(req.query.phone).replace(/\\D/g,'');const local=digits.startsWith('20')?digits.slice(2):digits;const normalized=local.startsWith('0')?local.slice(1):local;if(!/^1[0125][0-9]{8}$/.test(normalized))return res.status(400).json({error:'اكتب رقم موبايل مصري صحيح.'});const {rows}=await pool.query(`SELECT o.order_code AS code,o.customer_name AS name,o.status,o.total::float AS total,o.created_at AS "createdAt",COALESCE(json_agg(json_build_object('name',i.product_name,'quantity',i.quantity)) FILTER(WHERE i.id IS NOT NULL),'[]') AS items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE regexp_replace(o.customer_phone,'[^0-9]','','g') IN ($1,$2,$3) GROUP BY o.id ORDER BY o.created_at DESC LIMIT 10`,[normalized,'0'+normalized,'20'+normalized]);res.set('Cache-Control','no-store');res.json({orders:rows});}));
+app.get('/api/orders/track',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-7',legacyHeaders:false}),asyncRoute(async(req,res)=>{const digits=clean(req.query.phone).replace(/\D/g,'');const local=digits.startsWith('20')?digits.slice(2):digits;const normalized=local.startsWith('0')?local.slice(1):local;if(!/^1[0125][0-9]{8}$/.test(normalized))return res.status(400).json({error:'اكتب رقم موبايل مصري صحيح.'});const {rows}=await pool.query(`SELECT o.order_code AS code,o.customer_name AS name,o.status,o.total::float AS total,o.created_at AS "createdAt",COALESCE(json_agg(json_build_object('name',i.product_name,'quantity',i.quantity)) FILTER(WHERE i.id IS NOT NULL),'[]') AS items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE regexp_replace(o.customer_phone,'[^0-9]','','g') IN ($1,$2,$3) GROUP BY o.id ORDER BY o.created_at DESC LIMIT 10`,[normalized,'0'+normalized,'20'+normalized]);res.set('Cache-Control','no-store');res.json({orders:rows});}));
 app.get('/api/orders/mine',auth,asyncRoute(async(req,res)=>{if(req.user.role!=='customer')return res.status(403).json({error:'حساب عميل فقط.'});const {rows}=await pool.query(`SELECT o.id,o.order_code AS code,o.customer_name AS name,o.customer_phone AS phone,o.address,o.notes,o.status,o.total::float AS total,o.created_at AS "createdAt",COALESCE(json_agg(json_build_object('name',i.product_name,'price',i.unit_price::float,'qty',i.quantity)) FILTER(WHERE i.id IS NOT NULL),'[]') AS items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE o.customer_id=$1 GROUP BY o.id ORDER BY o.created_at DESC`,[req.user.sub]);res.json({orders:rows});}));
 app.get('/api/orders',auth,merchantOnly,asyncRoute(async(_req,res)=>{const {rows}=await pool.query(`SELECT o.id,o.order_code AS code,o.customer_name AS name,o.customer_phone AS phone,o.address,o.notes,o.status,o.total::float AS total,o.created_at AS "createdAt",o.completed_at AS "completedAt",COALESCE(json_agg(json_build_object('id',i.product_id,'name',i.product_name,'price',i.unit_price::float,'qty',i.quantity)) FILTER(WHERE i.id IS NOT NULL),'[]') AS items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id GROUP BY o.id ORDER BY o.created_at DESC`);res.json({orders:rows});}));
 app.patch('/api/orders/:id/status',auth,merchantOnly,asyncRoute(async(req,res)=>{
