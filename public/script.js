@@ -1,4 +1,3 @@
-const API_BASE = "";
 let products = [];
 const $ = s => document.querySelector(s);
 let cart = loadCart(), currentFilter = "all", storeConfig = {whatsapp:""};
@@ -70,4 +69,4 @@ $("#trackForm").onsubmit=async e=>{e.preventDefault();const phone=$("#trackPhone
 $("#orderSuccessModal").addEventListener("click",e=>{if(e.target.id==="orderSuccessModal")$("#successClose").click()});
 
 $("#menuBtn").onclick=()=>$(".desktop-nav").classList.toggle("show");document.querySelectorAll(".desktop-nav a").forEach(a=>a.addEventListener("click",()=>$(".desktop-nav").classList.remove("show")));
-$("#year").textContent=new Date().getFullYear();renderProducts();renderCart();loadProducts();loadStoreConfig();setInterval(loadProducts,60000);
+$("#year").textContent=new Date().getFullYear();renderProducts();loadProducts();loadStoreConfig();setInterval(loadProducts,60000);
