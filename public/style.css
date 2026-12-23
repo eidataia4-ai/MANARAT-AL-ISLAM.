@@ -29,3 +29,6 @@
 .art-one:after{content:"🍳"}.art-two:after{content:"🍽️"}.art-three:after{content:"🧺"}
 .islamic-feature{background:linear-gradient(135deg,#51412f,#9b7952 48%,#2d2923)}
 .islamic-feature:after{content:"⌂";font-size:clamp(150px,24vw,260px);color:#ead9b5}
+
+/* Product gallery */
+.detail-gallery{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 18px}.gallery-thumb{width:64px;height:64px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;overflow:hidden}.gallery-thumb.active{border:2px solid var(--accent)}.gallery-thumb img{width:100%;height:100%;object-fit:cover;border-radius:7px}.image-previews{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.image-preview-card{width:92px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);text-align:center}.image-preview-card img{width:78px;height:78px;object-fit:cover;border-radius:7px}.image-preview-card small{display:block;font-size:10px;color:var(--muted);margin-top:4px}
