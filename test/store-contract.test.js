@@ -100,3 +100,7 @@ test('server uses shared tested normalization for store config and order trackin
   assert.match(server, /digitsOnly\(req\.query\.phone\)/);
   assert.match(server, /extractBearerToken\(req\.headers\.authorization/);
 });
+
+test('delete endpoints reject malformed IDs before issuing SQL', () => {
+  assert.match(server, /if\(!Number\.isSafeInteger\(id\)\|\|id<=0\)return res\.status\(400\)/);
+});
