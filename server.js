@@ -21,9 +21,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'https:'], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'], fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'], scriptSrc: ["'self'"], connectSrc: ["'self'"] } }, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-const allowedOrigins = (process.env.CLIENT_ORIGIN || '').split(',').map(x=>x.trim()).filter(Boolean);
-const isManaratVercelOrigin = origin => { try { const u = new URL(origin); return u.protocol === 'https:' && /^minarat-al-islam(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(u.hostname); } catch { return false; } };
-app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.includes(origin) || isManaratVercelOrigin(origin)) return cb(null, true); return cb(new Error('Origin not allowed by CORS')); }, credentials: false }));
+const allowedOrigins = [...new Set(['https://minarat-al-islam.vercel.app', ...(process.env.CLIENT_ORIGIN || '').split(',').map(x=>x.trim()).filter(Boolean)])];
+app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.includes(origin)) return cb(null, true); return cb(new Error('Origin not allowed by CORS')); }, credentials: false }));
 app.use(express.json({ limit: '12mb' }));
 app.use(express.static(publicDir, { index: false, maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0 }));
 app.use('/api/auth', rateLimit({ windowMs: 15*60*1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
@@ -35,11 +34,16 @@ const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: use
 const setMerchantCookie = (res, token) => res.cookie('manarat_admin_session', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api', maxAge: 7 * 24 * 60 * 60 * 1000 });
 const clearMerchantCookie = res => res.clearCookie('manarat_admin_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api' });
 const requestToken = req => { const match = String(req.headers.cookie || '').match(/(?:^|;\\s*)manarat_admin_session=([^;]+)/); if (match) { try { return decodeURIComponent(match[1]); } catch {} } return extractBearerToken(req.headers.authorization || ''); };
-function auth(req,res,next) {
-  const token = extractBearerToken(req.headers.authorization || '');
+async function auth(req,res,next) {
+  const token = requestToken(req);
   if (!token) return res.status(401).json({ error:'سجل الدخول أولاً.' });
-  try { req.user = jwt.verify(token, JWT_SECRET, { issuer:'manarat-al-islam' }); next(); }
-  catch { return res.status(401).json({ error:'جلسة الدخول غير صالحة. سجل الدخول مرة أخرى.' }); }
+  try {
+    const payload = jwt.verify(token, JWT_SECRET, { issuer:'manarat-al-islam' });
+    const { rows } = await pool.query('SELECT id, role, token_version FROM users WHERE id=$1', [payload.sub]);
+    const account = rows[0];
+    if (!account || account.role !== payload.role || Number(account.token_version || 0) !== Number(payload.ver || 0)) return res.status(401).json({ error:'انتهت صلاحية الجلسة. سجل الدخول مرة أخرى.' });
+    req.user = payload; next();
+  } catch { return res.status(401).json({ error:'جلسة الدخول غير صالحة. سجل الدخول مرة أخرى.' }); }
 }
 const merchantOnly = (req,res,next) => req.user?.role === 'merchant' ? next() : res.status(403).json({ error:'هذه الصفحة مخصصة للتاجر.' });
 const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
