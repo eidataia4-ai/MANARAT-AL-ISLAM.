@@ -40,7 +40,8 @@ $("#checkoutForm").addEventListener("submit",async e=>{
   let d={};try{d=await r.json()}catch{}
   if(!r.ok)throw new Error(d.error||"تعذر تسجيل الطلب. راجع البيانات وحاول مرة أخرى.");
   const o=d.order||{},code=o.order_code||o.code||o.id,lines=(o.items||[]).map(x=>`• ${x.name} × ${x.qty} = ${(Number(x.price)*Number(x.qty)).toLocaleString("en-US")} ج.م`).join("\n");
-  const msg=`طلب جديد من منارة الإسلام
+  const msg=`تم إرسال طلبي بنجاح من متجر منارة الإسلام.
+أرجو تأكيد استلام الطلب.
 رقم الطلب: ${code}
 الاسم: ${name}
 الموبايل: ${phone}
@@ -53,7 +54,7 @@ ${lines}
 الدفع: نقداً عند الاستلام
 ملاحظات: ${notes||"لا يوجد"}
 
-تم تسجيل الطلب على الموقع الإلكتروني.`;
+تم تسجيل الطلب بنجاح على الموقع الإلكتروني.`;
   $("#successOrderCode").textContent=code;
   $("#successOrderDetails").textContent=(o.items||[]).map(x=>x.name+" × "+x.qty).join("، ")+" — الإجمالي: "+money(o.total);
   if(storeConfig.whatsapp){$("#successWhatsApp").href="https://wa.me/"+storeConfig.whatsapp+"?text="+encodeURIComponent(msg);$("#successWhatsApp").hidden=false}else $("#successWhatsApp").hidden=true;
