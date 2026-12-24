@@ -31,7 +31,10 @@ app.use('/api/orders', rateLimit({ windowMs: 15*60*1000, limit: 40, standardHead
 
 const asyncRoute = fn => (req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const clean = v => String(v ?? '').trim();
-const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name }, JWT_SECRET, { expiresIn: '7d', issuer: 'manarat-al-islam' });
+const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name, ver: Number(user.token_version || 0) }, JWT_SECRET, { expiresIn: '7d', issuer: 'manarat-al-islam' });
+const setMerchantCookie = (res, token) => res.cookie('manarat_admin_session', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api', maxAge: 7 * 24 * 60 * 60 * 1000 });
+const clearMerchantCookie = res => res.clearCookie('manarat_admin_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api' });
+const requestToken = req => { const match = String(req.headers.cookie || '').match(/(?:^|;\\s*)manarat_admin_session=([^;]+)/); if (match) { try { return decodeURIComponent(match[1]); } catch {} } return extractBearerToken(req.headers.authorization || ''); };
 function auth(req,res,next) {
   const token = extractBearerToken(req.headers.authorization || '');
   if (!token) return res.status(401).json({ error:'سجل الدخول أولاً.' });
@@ -66,13 +69,13 @@ app.post('/api/auth/register', asyncRoute(async (req,res)=>{
 
 app.post('/api/auth/login', asyncRoute(async (req,res)=>{
   const email=clean(req.body.email).toLowerCase(), password=String(req.body.password||''), expectedRole=req.body.role==='merchant'?'merchant':'customer';
-  const {rows}=await pool.query('SELECT id,name,email,phone,password_hash,role FROM users WHERE email=$1 OR phone=$1 LIMIT 1',[email]);
+  const {rows}=await pool.query('SELECT id,name,email,phone,password_hash,role,token_version FROM users WHERE email=$1 OR phone=$1 LIMIT 1',[email]);
   const user=rows[0];
   if(!user||user.role!==expectedRole||!(await bcrypt.compare(password,user.password_hash))) return res.status(401).json({error:'البريد الإلكتروني أو كلمة المرور غير صحيحة.'});
-  delete user.password_hash; res.json({token:sign(user),user});
+  delete user.password_hash; const token=sign(user); if(user.role==='merchant'){setMerchantCookie(res,token);res.set('Cache-Control','no-store');return res.json({user});} res.json({token,user});
 }));
-app.get('/api/auth/me',auth,asyncRoute(async(req,res)=>{const {rows}=await pool.query('SELECT id,name,email,phone,role FROM users WHERE id=$1',[req.user.sub]);if(!rows[0])return res.status(401).json({error:'الحساب غير موجود.'});res.json({user:rows[0]});}));
-app.post('/api/auth/change-password',auth,merchantOnly,asyncRoute(async(req,res)=>{const current=String(req.body.currentPassword||''),next=String(req.body.newPassword||'');if(next.length<10||next.length>72)return res.status(400).json({error:'كلمة المرور الجديدة لازم تكون من 10 إلى 72 حرفاً.'});const {rows}=await pool.query('SELECT id,password_hash FROM users WHERE id=$1 AND role=\'merchant\'',[req.user.sub]);if(!rows[0]||!(await bcrypt.compare(current,rows[0].password_hash)))return res.status(401).json({error:'كلمة المرور الحالية غير صحيحة.'});const hash=await bcrypt.hash(next,12);await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[hash,req.user.sub]);res.json({ok:true,message:'تم تغيير كلمة المرور بنجاح.'});}));
+app.post('/api/auth/logout',(req,res)=>{clearMerchantCookie(res);res.set('Cache-Control','no-store');res.json({ok:true});});\napp.get('/api/auth/me',auth,asyncRoute(async(req,res)=>{const {rows}=await pool.query('SELECT id,name,email,phone,role FROM users WHERE id=$1',[req.user.sub]);if(!rows[0])return res.status(401).json({error:'الحساب غير موجود.'});res.json({user:rows[0]});}));
+app.post('/api/auth/change-password',auth,merchantOnly,asyncRoute(async(req,res)=>{const current=String(req.body.currentPassword||''),next=String(req.body.newPassword||'');if(next.length<10||next.length>72)return res.status(400).json({error:'كلمة المرور الجديدة لازم تكون من 10 إلى 72 حرفاً.'});const {rows}=await pool.query('SELECT id,password_hash FROM users WHERE id=$1 AND role=\'merchant\'',[req.user.sub]);if(!rows[0]||!(await bcrypt.compare(current,rows[0].password_hash)))return res.status(401).json({error:'كلمة المرور الحالية غير صحيحة.'});const hash=await bcrypt.hash(next,12);await pool.query('UPDATE users SET password_hash=$1,token_version=token_version+1 WHERE id=$2',[hash,req.user.sub]);clearMerchantCookie(res);res.set('Cache-Control','no-store');res.json({ok:true,message:'تم تغيير كلمة المرور. سجل الدخول مرة أخرى.'});}));
 
 app.get('/api/products',asyncRoute(async(_req,res)=>{const {rows}=await pool.query('SELECT id,name,description AS desc,category,price::float AS price,image AS img,images FROM products WHERE active=true ORDER BY created_at DESC');res.set('Cache-Control','no-store');res.json({products:rows});}));
 app.post('/api/products',auth,merchantOnly,asyncRoute(async(req,res)=>{const {name,description='',category,price,image='',images=[]}=req.body;const n=clean(name),c=clean(category),p=Number(price),img=String(image||''),gallery=Array.isArray(images)?images.slice(0,5):[];if(n.length<2||n.length>120||!c||c.length>50||!Number.isFinite(p)||p<0||img.length>10_800_000||gallery.some(x=>typeof x!=='string'||x.length>3_000_000))return res.status(400).json({error:'راجع بيانات المنتج والصور (حتى 5 صور).'});const mainImage=gallery[0]||img;const {rows}=await pool.query('INSERT INTO products(name,description,category,price,image,images) VALUES($1,$2,$3,$4,$5,$6::jsonb) RETURNING id,name,description AS desc,category,price::float AS price,image AS img,images',[n,clean(description).slice(0,500),c,p,mainImage,JSON.stringify(gallery)]);res.status(201).json({product:rows[0]});}));
