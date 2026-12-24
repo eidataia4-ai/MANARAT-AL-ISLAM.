@@ -8,7 +8,7 @@ function egyptWhatsApp(value){let digits=String(value||"").replace(/\D/g,"");if(
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replaceAll("'","&#39;")}
 function safeImage(v){const x=String(v||"");return x.startsWith("https://")||/^data:image\/(png|jpeg|webp);base64,/i.test(x)?x:""}
 function galleryImages(p){const a=Array.isArray(p.images)?p.images:[];const list=a.length?a:(p.img?[p.img]:[]);return list.slice(0,5).map(safeImage).filter(Boolean)}
-async function loadStoreConfig(){try{const r=await fetch("/api/store-config",{cache:"no-store"}),d=await r.json();storeConfig={...d,whatsapp:egyptWhatsApp(d.whatsapp)};const a=$("#whatsappLink");if(storeConfig.whatsapp){a.href="https://wa.me/"+storeConfig.whatsapp;a.hidden=false}else a.hidden=true}catch{}}
+async function loadStoreConfig(){try{const r=await fetch("/api/store-config",{cache:"no-store"}),d=await r.json();storeConfig={...d,whatsapp:egyptWhatsApp(d.whatsapp)};const a=$("#whatsappLink");if(storeConfig.whatsapp){const message="السلام عليكم، أنا بتواصل معاكم من متجر منارة الإسلام، وعايز أستفسر عن المنتجات.";a.href="https://wa.me/"+storeConfig.whatsapp+"?text="+encodeURIComponent(message);a.hidden=false}else a.hidden=true}catch{}}
 async function loadProducts(){try{const r=await fetch("/api/products"),d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر تحميل المنتجات.");products=(d.products||[]).map(p=>({...p,id:Number(p.id),price:Number(p.price),img:p.img||"",desc:p.desc||""}));renderProducts();renderCart()}catch(e){console.error(e);$("#productsGrid").innerHTML="<p>تعذر الاتصال بالمتجر حالياً. حدّث الصفحة بعد قليل.</p>"}}
 function renderProducts(){
  const q=$("#searchInput").value.trim().toLowerCase();
