@@ -25,7 +25,7 @@ function closeCheckout(){$("#checkoutModal").classList.remove("show");$("#checko
 $("#productsGrid").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)addToCart(Number(b.dataset.add))});
 
 $("#cartItems").addEventListener("click",e=>{const q=e.target.closest("[data-qty]"),r=e.target.closest("[data-remove]");if(r){cart=cart.filter(x=>x.id!==Number(r.dataset.remove));renderCart();return}if(q){const x=cart.find(p=>p.id===Number(q.dataset.qty));if(!x)return;x.qty+=Number(q.dataset.delta);if(x.qty<=0)cart=cart.filter(p=>p!==x);renderCart()}});
-$("#searchInput").addEventListener("input",renderProducts);$("#sortProducts").addEventListener("change",renderProducts);$("#priceFilter").addEventListener("change",renderProducts);
+$("#searchInput").addEventListener("input",renderProducts);
 $("#cartBtn").onclick=openCart;$("#closeCart").onclick=closeCart;$("#overlay").onclick=closeCart;$("#checkoutBtn").onclick=()=>{closeCart();openCheckout()};$("#closeCheckout").onclick=closeCheckout;$("#checkoutModal").addEventListener("click",e=>{if(e.target.id==="checkoutModal")closeCheckout()});
 $("#clearCartBtn").onclick=()=>{if(cart.length&&confirm("تأكيد إفراغ السلة؟")){cart=[];renderCart()}};
 $("#checkoutForm").addEventListener("submit",async e=>{
