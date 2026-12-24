@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone VARCHAR(24),
   password_hash TEXT NOT NULL,
   role VARCHAR(20) NOT NULL CHECK (role IN ('merchant','customer')),
+  token_version INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE TABLE IF NOT EXISTS products (
