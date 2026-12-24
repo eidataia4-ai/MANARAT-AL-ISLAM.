@@ -95,10 +95,23 @@ test('bearer token extraction accepts case-insensitive schemes and whitespace', 
   assert.equal(extractBearerToken(''), '');
 });
 
-test('server uses shared tested normalization for store config and order tracking', async () => {
+test('server uses shared phone normalization and secure order-code tracking', async () => {
   assert.match(server, /digitsOnly\(rows\[0\]\?\.whatsapp\|\|''\)/);
-  assert.match(server, /digitsOnly\(req\.query\.phone\)/);
+  assert.match(server, /app\.get\('\/api\/orders\/track'/);
+  assert.match(server, /req\.query\.code/);
+  assert.match(server, /crypto\.randomBytes\(16\)/);
+  assert.match(server, /order_code=\$1/);
+  assert.doesNotMatch(server, /digitsOnly\(req\.query\.phone\)/);
   assert.match(server, /extractBearerToken\(req\.headers\.authorization/);
+});
+
+test('product deletion is permanent while historical order item snapshots survive', async () => {
+  assert.match(server, /app\.delete\('\/api\/products\/:id',auth,merchantOnly/);
+  assert.match(server, /DELETE FROM products WHERE id=\$1/);
+  assert.match(server, /app\.delete\('\/api\/orders\/:id',auth,merchantOnly/);
+  assert.match((await read('../schema.sql')), /product_id BIGINT REFERENCES products\(id\) ON DELETE SET NULL/);
+  assert.match((await read('../schema.sql')), /product_name VARCHAR\(120\) NOT NULL/);
+  assert.match((await read('../schema.sql')), /unit_price NUMERIC\(12,2\) NOT NULL/);
 });
 
 test('delete endpoints reject malformed IDs before issuing SQL', () => {
