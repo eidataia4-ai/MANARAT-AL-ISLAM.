@@ -49,6 +49,14 @@ const merchantOnly = (req,res,next) => req.user?.role === 'merchant' ? next() : 
 const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const validPhone = s => /^\+?[0-9 ()-]{8,20}$/.test(s);
 
+const validImage = value => {
+  if (!value) return true;
+  if (typeof value !== 'string' || value.length > 3_000_000) return false;
+  if (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)) return true;
+  try { const u = new URL(value); return u.protocol === 'https:' && !u.username && !u.password; } catch { return false; }
+};
+
+
 app.get('/', (_req,res)=>res.sendFile(path.join(publicDir,'index.html')));
 app.get('/product/:id', (req,res)=>{ if (!/^\d+$/.test(req.params.id)) return res.status(404).send('المنتج غير موجود.'); res.set('Cache-Control','no-store'); res.sendFile(path.join(publicDir,'product.html')); });
 app.get(['/admin','/merchant'], (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(publicDir,'admin.html'));});
