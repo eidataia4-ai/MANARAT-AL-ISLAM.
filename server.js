@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
 import crypto from 'node:crypto';
+import { digitsOnly, extractBearerToken } from './lib/phone.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
