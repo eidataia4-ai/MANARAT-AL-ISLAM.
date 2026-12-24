@@ -105,7 +105,7 @@ test('server uses shared phone normalization and secure order-code tracking', as
   assert.match(server, /extractBearerToken\(req\.headers\.authorization/);
 });
 
-test('product deletion is permanent while historical order item snapshots survive', () => {
+test('product deletion is permanent while historical order item snapshots survive', async () => {
   assert.match(server, /app\.delete\('\/api\/products\/:id',auth,merchantOnly/);
   assert.match(server, /DELETE FROM products WHERE id=\$1/);
   assert.match(server, /app\.delete\('\/api\/orders\/:id',auth,merchantOnly/);
