@@ -1,5 +1,5 @@
-const $=s=>document.querySelector(s);let token=localStorage.getItem("manaratMerchantToken")||"",products=[],orders=[],draftImages=[];
-const headers=()=>({"Content-Type":"application/json",Authorization:"Bearer "+token});
+const $=s=>document.querySelector(s);let products=[],orders=[],draftImages=[];
+const headers=()=>({"Content-Type":"application/json"});
 async function api(url,opts={}){const r=await fetch("/api"+url,{credentials:"same-origin",...opts,headers:{...headers(),...(opts.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||"حصل خطأ أثناء تنفيذ العملية.");return d}
 function money(v){return Number(v||0).toLocaleString("en-US")+" ج.م"}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
