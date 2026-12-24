@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /merchant
+Disallow: /api/
+
+Sitemap: https://minarat-al-islam.vercel.app/sitemap.xml
