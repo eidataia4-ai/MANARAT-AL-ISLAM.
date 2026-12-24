@@ -73,3 +73,30 @@ test('merchant can update the store WhatsApp number and change password securely
   assert.match(adminHtml, /id="storeWhatsapp"/);
   assert.match(adminHtml, /id="currentPassword"/);
 });
+
+import { digitsOnly, extractBearerToken } from '../lib/phone.js';
+
+test('phone normalization removes non-digits and supports Egyptian international formats', () => {
+  assert.equal(digitsOnly('+20 11 53899605'), '201153899605');
+  assert.equal(digitsOnly('011-5389-9605'), '01153899605');
+  assert.equal(digitsOnly(null), '');
+  const normalize = value => {
+    const digits = digitsOnly(value);
+    const local = digits.startsWith('20') ? digits.slice(2) : digits;
+    return local.startsWith('0') ? local.slice(1) : local;
+  };
+  assert.equal(normalize('+20 11 53899605'), '1153899605');
+  assert.equal(normalize('01153899605'), '1153899605');
+});
+
+test('bearer token extraction accepts case-insensitive schemes and whitespace', () => {
+  assert.equal(extractBearerToken('Bearer abc.def.ghi'), 'abc.def.ghi');
+  assert.equal(extractBearerToken('bearer   token-value'), 'token-value');
+  assert.equal(extractBearerToken(''), '');
+});
+
+test('server uses shared tested normalization for store config and order tracking', async () => {
+  assert.match(server, /digitsOnly\(rows\[0\]\?\.whatsapp\|\|''\)/);
+  assert.match(server, /digitsOnly\(req\.query\.phone\)/);
+  assert.match(server, /extractBearerToken\(req\.headers\.authorization/);
+});
