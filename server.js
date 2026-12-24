@@ -33,7 +33,7 @@ const clean = v => String(v ?? '').trim();
 const sign = user => jwt.sign({ sub: String(user.id), role: user.role, name: user.name, ver: Number(user.token_version || 0) }, JWT_SECRET, { expiresIn: '7d', issuer: 'manarat-al-islam' });
 const setMerchantCookie = (res, token) => res.cookie('manarat_admin_session', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api', maxAge: 7 * 24 * 60 * 60 * 1000 });
 const clearMerchantCookie = res => res.clearCookie('manarat_admin_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api' });
-const requestToken = req => { const match = String(req.headers.cookie || '').match(/(?:^|;\\s*)manarat_admin_session=([^;]+)/); if (match) { try { return decodeURIComponent(match[1]); } catch {} } return extractBearerToken(req.headers.authorization || ''); };
+const requestToken = req => { const match = String(req.headers.cookie || '').match(/(?:^|;\s*)manarat_admin_session=([^;]+)/); if (match) { try { return decodeURIComponent(match[1]); } catch {} } return extractBearerToken(req.headers.authorization || ''); };
 async function auth(req,res,next) {
   const token = requestToken(req);
   if (!token) return res.status(401).json({ error:'سجل الدخول أولاً.' });
