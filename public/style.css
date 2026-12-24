@@ -38,9 +38,9 @@
 .cart-drawer .clear-cart{display:block;margin:9px auto 0;padding:7px 14px;border:1px solid #eadfd0;border-radius:20px;color:#9b5149}
 .empty-cart{margin:30px 0;padding:28px 15px;text-align:center;border:1px dashed #d9cbb3;border-radius:15px;color:#82796b;background:#faf7f0}
 /* WhatsApp contact fixed to the side */
-.floating-whatsapp{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:30;display:flex;align-items:center;gap:9px;padding:11px 15px 11px 12px;border:1px solid #c9ddca;border-radius:30px;background:#fff;color:#216b43;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 8px 28px rgba(25,75,45,.16);transition:transform .2s,box-shadow .2s}
-.floating-whatsapp:hover{transform:translateY(-50%) translateX(-3px);box-shadow:0 12px 32px rgba(25,75,45,.22)}
-.wa-symbol{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#1fa968;color:white;font-size:18px}
+.floating-whatsapp{position:fixed;right:24px;bottom:24px;top:auto;left:auto;transform:none;z-index:25;display:grid;place-items:center;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:#25d366;color:#fff;text-decoration:none;box-shadow:0 8px 24px rgba(18,140,70,.3);transition:transform .2s,box-shadow .2s}
+.floating-whatsapp:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(18,140,70,.38)}
+.wa-symbol{display:block;width:34px;height:34px;fill:currentColor}
 #whatsappLink[hidden]{display:none}
 @media(max-width:720px){.hero{background:linear-gradient(140deg,#f5efe3,#fffdf8 75%)}.hero-visual{opacity:.22}.floating-whatsapp{right:10px;top:auto;bottom:86px;transform:none;padding:9px 12px 9px 9px;font-size:11px;box-shadow:0 6px 20px rgba(25,75,45,.2)}.floating-whatsapp:hover{transform:translateY(-2px)}.wa-symbol{width:28px;height:28px}.cart-drawer{padding:0}.cart-drawer .drawer-head{padding:18px 18px 14px}.cart-items{padding:5px 16px 14px}.drawer-bottom{padding:13px 17px 16px}.cart-row{grid-template-columns:64px minmax(0,1fr) auto;gap:9px}.cart-row img{width:64px;height:70px}.qty{gap:4px}.qty button{width:25px;height:25px}}
 
@@ -53,6 +53,6 @@
 @media(max-width:760px){.product-page{margin:20px auto 50px}.product-detail-layout{grid-template-columns:1fr;gap:14px;padding:14px;border-radius:18px}.product-detail-copy{padding:8px 4px}.product-gallery-main{aspect-ratio:1/1}.product-gallery-thumbs button{width:64px;height:64px}.product-detail-copy h1{font-size:25px}.product-detail-copy .detail-price{font-size:24px}.product-detail-copy .detail-add{max-width:none}}
 
 /* Keep customer WhatsApp contact fixed at the side on every screen size. */
-@media(max-width:720px){.floating-whatsapp{right:10px;left:auto;top:50%;bottom:auto;transform:translateY(-50%);padding:9px 12px;font-size:11px}.floating-whatsapp:hover{transform:translateY(-50%)}.wa-symbol{width:28px;height:28px}}
+@media(max-width:720px){.floating-whatsapp{right:16px;bottom:18px;width:56px;height:56px}.floating-whatsapp:hover{transform:translateY(-2px)}.wa-symbol{width:32px;height:32px}}
 
 .country-phone{display:flex;align-items:stretch;direction:ltr;gap:0}.country-phone>span{display:flex;align-items:center;justify-content:center;min-width:76px;padding:0 12px;border:1px solid #d9d0c2;border-right:0;border-radius:10px 0 0 10px;background:#f4f0e8;color:#6e5732;font-weight:800;font-size:13px}.country-phone>input{direction:ltr;text-align:left;min-width:0;flex:1;border-radius:0 10px 10px 0!important}
