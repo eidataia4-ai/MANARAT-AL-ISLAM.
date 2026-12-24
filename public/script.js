@@ -4,10 +4,11 @@ let cart = loadCart(), storeConfig = {whatsapp:""};
 function loadCart(){try{const v=JSON.parse(localStorage.getItem("manaratCart")||"[]");return Array.isArray(v)?v:[]}catch{return []}}
 function saveCart(){localStorage.setItem("manaratCart",JSON.stringify(cart))}
 function money(n){return Number(n||0).toLocaleString("en-US")+" ج.م"}
+function egyptWhatsApp(value){let digits=String(value||"").replace(/\D/g,"");if(digits.startsWith("00"))digits=digits.slice(2);if(digits.startsWith("20"))return digits;if(digits.startsWith("0"))digits=digits.slice(1);return digits?"20"+digits:""}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replaceAll("'","&#39;")}
 function safeImage(v){const x=String(v||"");return x.startsWith("https://")||/^data:image\/(png|jpeg|webp);base64,/i.test(x)?x:""}
 function galleryImages(p){const a=Array.isArray(p.images)?p.images:[];const list=a.length?a:(p.img?[p.img]:[]);return list.slice(0,5).map(safeImage).filter(Boolean)}
-async function loadStoreConfig(){try{const r=await fetch("/api/store-config"),d=await r.json();storeConfig=d;const a=$("#whatsappLink");if(d.whatsapp){a.href="https://wa.me/"+d.whatsapp;a.hidden=false}else a.hidden=true}catch{}}
+async function loadStoreConfig(){try{const r=await fetch("/api/store-config",{cache:"no-store"}),d=await r.json();storeConfig={...d,whatsapp:egyptWhatsApp(d.whatsapp)};const a=$("#whatsappLink");if(storeConfig.whatsapp){a.href="https://wa.me/"+storeConfig.whatsapp;a.hidden=false}else a.hidden=true}catch{}}
 async function loadProducts(){try{const r=await fetch("/api/products"),d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر تحميل المنتجات.");products=(d.products||[]).map(p=>({...p,id:Number(p.id),price:Number(p.price),img:p.img||"",desc:p.desc||""}));renderProducts();renderCart()}catch(e){console.error(e);$("#productsGrid").innerHTML="<p>تعذر الاتصال بالمتجر حالياً. حدّث الصفحة بعد قليل.</p>"}}
 function renderProducts(){
  const q=$("#searchInput").value.trim().toLowerCase(),band=$("#priceFilter").value;
