@@ -56,3 +56,25 @@
 @media(max-width:720px){.floating-whatsapp{right:16px;bottom:18px;width:56px;height:56px}.floating-whatsapp:hover{transform:translateY(-2px)}.wa-symbol{width:32px;height:32px}}
 
 .country-phone{display:flex;align-items:stretch;direction:ltr;gap:0}.country-phone>span{display:flex;align-items:center;justify-content:center;min-width:76px;padding:0 12px;border:1px solid #d9d0c2;border-right:0;border-radius:10px 0 0 10px;background:#f4f0e8;color:#6e5732;font-weight:800;font-size:13px}.country-phone>input{direction:ltr;text-align:left;min-width:0;flex:1;border-radius:0 10px 10px 0!important}
+
+
+/* Compact product cards: fit more products without sacrificing readability. */
+.products-section .product-grid{gap:16px}
+.products-section .product-card{border-radius:15px}
+.products-section .product-image{height:210px}
+.products-section .product-info{padding:12px}
+.products-section .product-title{font-size:14px;line-height:1.55}
+.products-section .product-info p{font-size:11px;line-height:1.65;min-height:0;margin:5px 0 7px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.products-section .product-info .price{font-size:16px;margin:7px 0}
+.products-section .add-btn{bottom:9px;left:9px;min-width:36px;height:36px;font-size:21px}
+@media(max-width:720px){
+  .products-section .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .products-section .product-image{height:clamp(125px,27vw,165px)}
+  .products-section .product-info{padding:9px 10px 10px}
+  .products-section .product-title{font-size:12px;line-height:1.5}
+  .products-section .product-info p{font-size:10px;line-height:1.55;-webkit-line-clamp:3;margin:4px 0 6px}
+  .products-section .product-info .price{font-size:15px;margin:6px 0 2px}
+  .products-section .add-btn{bottom:7px;left:7px;min-width:34px;height:34px;padding:0 9px}
+  .products-section .product-tag,.products-section .stock-badge{top:7px;right:7px;padding:4px 7px;font-size:9px}
+}
+@media(max-width:380px){.products-section .product-image{height:125px}.products-section .product-info{padding:8px}.products-section .product-title{font-size:11px}.products-section .product-info p{font-size:9px;-webkit-line-clamp:3}.products-section .product-info .price{font-size:14px}}
