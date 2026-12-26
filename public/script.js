@@ -1,14 +1,12 @@
 let products = [];
 const $ = s => document.querySelector(s);
-let cart = loadCart(), storeConfig = {whatsapp:""};
+let cart = loadCart();
 function loadCart(){try{const v=JSON.parse(localStorage.getItem("manaratCart")||"[]");return Array.isArray(v)?v:[]}catch{return []}}
 function saveCart(){localStorage.setItem("manaratCart",JSON.stringify(cart))}
 function money(n){return Number(n||0).toLocaleString("en-US")+" ج.م"}
-function egyptWhatsApp(value){let digits=String(value||"").replace(/\D/g,"");if(digits.startsWith("00"))digits=digits.slice(2);if(digits.startsWith("20"))return digits;if(digits.startsWith("0"))digits=digits.slice(1);return digits?"20"+digits:""}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replaceAll("'","&#39;")}
 function safeImage(v){const x=String(v||"");return x.startsWith("https://")||/^data:image\/(png|jpeg|webp);base64,/i.test(x)?x:""}
 function galleryImages(p){const a=Array.isArray(p.images)?p.images:[];const list=a.length?a:(p.img?[p.img]:[]);return list.slice(0,5).map(safeImage).filter(Boolean)}
-async function loadStoreConfig(){try{const r=await fetch("/api/store-config",{cache:"no-store"}),d=await r.json();storeConfig={...d,whatsapp:egyptWhatsApp(d.whatsapp)};const a=$("#whatsappLink");if(storeConfig.whatsapp){const message="السلام عليكم، أنا بتواصل معاكم من متجر ست البيت، وعايز أستفسر عن المنتجات.";a.href="https://wa.me/"+storeConfig.whatsapp+"?text="+encodeURIComponent(message);a.hidden=false}else a.hidden=true}catch{}}
 async function loadProducts(){try{const r=await fetch("/api/products"),d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر تحميل المنتجات.");products=(d.products||[]).map(p=>({...p,id:Number(p.id),price:Number(p.price),img:p.img||"",desc:p.desc||""}));renderProducts();renderCart()}catch(e){console.error(e);$("#productsGrid").innerHTML="<p>تعذر الاتصال بالمتجر حالياً. حدّث الصفحة بعد قليل.</p>"}}
 function renderProducts(){
  const q=$("#searchInput").value.trim().toLowerCase();
@@ -57,7 +55,7 @@ ${lines}
 تم تسجيل الطلب بنجاح على الموقع الإلكتروني.`;
   $("#successOrderCode").textContent=code;
   $("#successOrderDetails").textContent=(o.items||[]).map(x=>x.name+" × "+x.qty).join("، ")+" — الإجمالي: "+money(o.total);
-  if(storeConfig.whatsapp){$("#successWhatsApp").href="https://wa.me/"+storeConfig.whatsapp+"?text="+encodeURIComponent(msg);$("#successWhatsApp").hidden=false}else $("#successWhatsApp").hidden=true;
+
   cart=[];saveCart();renderCart();$("#checkoutForm").reset();closeCheckout();
   $("#orderSuccessModal").classList.add("show");$("#orderSuccessModal").setAttribute("aria-hidden","false");
  }catch(err){alert(err.message||"حدث خطأ أثناء تسجيل الطلب.")}
@@ -70,4 +68,4 @@ $("#trackForm").onsubmit=async e=>{e.preventDefault();const code=$("#trackCode")
 $("#orderSuccessModal").addEventListener("click",e=>{if(e.target.id==="orderSuccessModal")$("#successClose").click()});
 
 $("#menuBtn").onclick=()=>$(".desktop-nav").classList.toggle("show");document.querySelectorAll(".desktop-nav a").forEach(a=>a.addEventListener("click",()=>$(".desktop-nav").classList.remove("show")));
-$("#year").textContent=new Date().getFullYear();renderProducts();loadProducts();loadStoreConfig();setInterval(loadProducts,60000);
+$("#year").textContent=new Date().getFullYear();renderProducts();loadProducts();setInterval(loadProducts,60000);
