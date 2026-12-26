@@ -21,7 +21,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, 'public');
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'https:'], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'], fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'], scriptSrc: ["'self'"], connectSrc: ["'self'"] } }, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-const allowedOrigins = [...new Set(['https://minarat-al-islam.vercel.app', ...(process.env.CLIENT_ORIGIN || '').split(',').map(x=>x.trim()).filter(Boolean)])];
+const allowedOrigins = [...new Set(['https://minarat-al-islam.vercel.app','https://setelbeit-egypt.vercel.app','https://set-elbeit-syh84l0vi-tt0645359-6748s-projects.vercel.app', ...(process.env.CLIENT_ORIGIN || '').split(',').map(x=>x.trim()).filter(Boolean)])];
 app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.includes(origin)) return cb(null, true); return cb(new Error('Origin not allowed by CORS')); }, credentials: false }));
 app.use(express.json({ limit: '12mb' }));
 app.use(express.static(publicDir, { index: false, maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0 }));
@@ -119,7 +119,7 @@ app.post('/api/orders',asyncRoute(async(req,res)=>{
       if(!product||!Number.isInteger(qty)||qty<1||qty>99){await client.query('ROLLBACK');return res.status(400).json({error:'كمية أحد المنتجات غير صحيحة. عدّل الكمية في السلة وحاول مرة أخرى.',field:'quantity'});}
       const line=product.price*qty;total+=line;normalized.push({...product,qty,line});
     }
-    const code='AT-'+crypto.randomBytes(16).toString('hex').toUpperCase();
+    const code='AT-'+crypto.randomBytes(16).toString('hex').slice(0,29).toUpperCase();
     const inserted=await client.query(`INSERT INTO orders(order_code,customer_id,customer_name,customer_phone,address,notes,total) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,order_code,status,total::float AS total,created_at`,[code,customerId,customerName,customerPhone,deliveryAddress,clean(notes).slice(0,500),total]);
     const order=inserted.rows[0];
     for(const p of normalized)await client.query('INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity,line_total) VALUES($1,$2,$3,$4,$5,$6)',[order.id,p.id,p.name,p.price,p.qty,p.line]);
