@@ -1,6 +1,5 @@
 const $=s=>document.querySelector(s);
 const money=n=>Number(n||0).toLocaleString("en-US")+" ج.م";
-function egyptWhatsApp(value){let digits=String(value||"").replace(/\D/g,"");if(digits.startsWith("00"))digits=digits.slice(2);if(digits.startsWith("20"))return digits;if(digits.startsWith("0"))digits=digits.slice(1);return digits?"20"+digits:""}
 const safeImage=v=>{const x=String(v||"");return x.startsWith("https://")||/^data:image\/(png|jpeg|webp);base64,/i.test(x)?x:""};
 const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replaceAll("'","&#39;");
 async function init(){
