@@ -51,9 +51,23 @@ const validPhone = s => /^\+?[0-9 ()-]{8,20}$/.test(s);
 
 const validImage = value => {
   if (!value) return true;
-  if (typeof value !== 'string' || value.length > 3_000_000) return false;
-  if (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)) return true;
-  try { const u = new URL(value); return u.protocol === 'https:' && !u.username && !u.password; } catch { return false; }
+  if (typeof value !== 'string' || value.length > 2_100_000) return false;
+  const match = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(value);
+  if (match) {
+    const encoded = match[2];
+    const bytes = Buffer.from(encoded, 'base64');
+    if (!bytes.length || bytes.length > 1_500_000 || bytes.toString('base64').replace(/=+$/, '') !== encoded.replace(/=+$/, '')) return false;
+    const isPng = bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const isWebp = bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+    const isGif = bytes.length >= 6 && ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6));
+    const detected = isPng ? 'png' : isJpeg ? 'jpeg' : isWebp ? 'webp' : isGif ? 'gif' : null;
+    return detected === match[1].toLowerCase();
+  }
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' && !u.username && !u.password;
+  } catch { return false; }
 };
 
 
