@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/internal/backup",
-      "schedule": "0 2 * * *"
+      "schedule": "30 14 * * *"
     }
   ]
 }
