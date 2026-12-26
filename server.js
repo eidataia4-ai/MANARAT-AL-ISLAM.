@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
+import { createStoreBackup, isAuthorizedCron } from './lib/backup.js';
 import crypto from 'node:crypto';
 import { digitsOnly, extractBearerToken } from './lib/phone.js';
 import path from 'node:path';
@@ -245,6 +246,13 @@ app.patch('/api/admin/chats/:id/status',auth,merchantOnly,asyncRoute(async(req,r
   if(!Number.isSafeInteger(id)||id<1||!['open','closed'].includes(status))return res.status(400).json({error:'حالة المحادثة غير صحيحة.'});
   const {rows}=await pool.query('UPDATE chat_threads SET status=$1,updated_at=NOW() WHERE id=$2 RETURNING id,status',[status,id]);
   if(!rows[0])return res.status(404).json({error:'المحادثة غير موجودة.'});res.json({thread:rows[0]});
+}));
+
+app.get('/api/internal/backup', asyncRoute(async(req,res)=>{
+  if(!isAuthorizedCron(req))return res.status(401).json({error:'غير مصرح.'});
+  const result=await createStoreBackup(pool);
+  res.set('Cache-Control','no-store');
+  res.json({ok:true,backup:result});
 }));
 
 app.use((req,res)=>res.status(404).json({error:'المسار غير موجود.'}));
