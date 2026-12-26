@@ -57,7 +57,7 @@ const validImage = value => {
 };
 
 
-app.get('/', (_req,res)=>res.sendFile(path.join(publicDir,'index.html')));
+app.get('/', (_req,res)=>res.sendFile(path.join(publicDir,'index.html')));\napp.get('/chat', (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(publicDir,'chat.html'));});\napp.get('/admin/chat', (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(publicDir,'admin-chat.html'));});
 app.get('/product/:id', (req,res)=>{ if (!/^\d+$/.test(req.params.id)) return res.status(404).send('المنتج غير موجود.'); res.set('Cache-Control','no-store'); res.sendFile(path.join(publicDir,'product.html')); });
 app.get(['/admin','/merchant'], (_req,res)=>{res.set('Cache-Control','no-store');res.sendFile(path.join(publicDir,'admin.html'));});
 app.get('/api/health', asyncRoute(async (_req,res)=>{ await pool.query('SELECT 1'); res.json({ ok:true, service:'منارة الإسلام - STORY API', database:'connected' }); }));
