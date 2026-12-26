@@ -265,6 +265,14 @@ app.post('/api/admin/chats/:id/messages',auth,merchantOnly,asyncRoute(async(req,
   const {rows}=await pool.query("INSERT INTO chat_messages(thread_id,sender,body) VALUES($1,'merchant',$2) RETURNING id,sender,body,created_at AS \"createdAt\"",[id,body]);
   await pool.query('UPDATE chat_threads SET updated_at=NOW() WHERE id=$1',[id]);res.status(201).json({message:rows[0]});
 }));
+app.delete('/api/admin/chats/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{
+  await ensureChatSchema();
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'رقم المحادثة غير صحيح.'});
+  const result=await pool.query('DELETE FROM chat_threads WHERE id=$1',[id]);
+  if(!result.rowCount)return res.status(404).json({error:'المحادثة غير موجودة.'});
+  res.json({ok:true,message:'تم حذف المحادثة ورسائلها.'});
+}));
 app.patch('/api/admin/chats/:id/status',auth,merchantOnly,asyncRoute(async(req,res)=>{
   await ensureChatSchema();const id=Number(req.params.id),status=clean(req.body.status);
   if(!Number.isSafeInteger(id)||id<1||!['open','closed'].includes(status))return res.status(400).json({error:'حالة المحادثة غير صحيحة.'});
