@@ -20,7 +20,8 @@
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.13.1",
-    "@vercel/blob": "^3.0.1"
+    "@vercel/blob": "^3.0.1",
+    "web-push": "^3.6.7"
   },
   "description": "متجر منارة الإسلام الإلكتروني"
 }
