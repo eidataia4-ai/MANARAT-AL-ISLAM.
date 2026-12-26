@@ -37,22 +37,7 @@ $("#checkoutForm").addEventListener("submit",async e=>{
   const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,phone,address,notes,items:cart.map(x=>({id:x.id,qty:x.qty}))})});
   let d={};try{d=await r.json()}catch{}
   if(!r.ok)throw new Error(d.error||"تعذر تسجيل الطلب. راجع البيانات وحاول مرة أخرى.");
-  const o=d.order||{},code=o.order_code||o.code||o.id,lines=(o.items||[]).map(x=>`• ${x.name} × ${x.qty} = ${(Number(x.price)*Number(x.qty)).toLocaleString("en-US")} ج.م`).join("\n");
-  const msg=`تم إرسال طلبي بنجاح من متجر ست البيت.
-أرجو تأكيد استلام الطلب.
-رقم الطلب: ${code}
-الاسم: ${name}
-الموبايل: ${phone}
-العنوان: ${address}
-
-المنتجات:
-${lines}
-
-إجمالي المنتجات: ${Number(o.total||0).toLocaleString("en-US")} ج.م
-الدفع: نقداً عند الاستلام
-ملاحظات: ${notes||"لا يوجد"}
-
-تم تسجيل الطلب بنجاح على الموقع الإلكتروني.`;
+  const o=d.order||{},code=o.order_code||o.code||o.id;
   $("#successOrderCode").textContent=code;
   $("#successOrderDetails").textContent=(o.items||[]).map(x=>x.name+" × "+x.qty).join("، ")+" — الإجمالي: "+money(o.total);
 
