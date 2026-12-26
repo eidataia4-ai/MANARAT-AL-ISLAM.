@@ -18,7 +18,7 @@ async function init(){
   $("#productDetail").hidden=false;$("#productState").hidden=true;
   $("#productThumbs").addEventListener("click",e=>{const b=e.target.closest("[data-image]");if(!b)return;$("#mainProductImage").src=imgs[Number(b.dataset.image)];$("#productThumbs").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));});
   $("#addProductToCart").onclick=()=>{let cart=[];try{cart=JSON.parse(localStorage.getItem("manaratCart")||"[]");if(!Array.isArray(cart))cart=[]}catch{}const pid=Number(p.id),line=cart.find(x=>Number(x.id)===pid);if(line)line.qty=Number(line.qty||0)+1;else cart.push({id:pid,qty:1});localStorage.setItem("manaratCart",JSON.stringify(cart));$("#addProductToCart").textContent="تمت الإضافة إلى السلة ✓";$("#addProductToCart").disabled=true;setTimeout(()=>location.href="/#products",700);};
-  try{const c=await fetch("/api/store-config",{cache:"no-store"}).then(x=>x.json());const wa=egyptWhatsApp(c.whatsapp);if(wa){$("#whatsappLink").href="https://wa.me/"+wa;$("#whatsappLink").hidden=false}}catch{}
+
  }catch(e){$("#productState").textContent=e.message||"تعذر تحميل المنتج.";}
 }
 init();
