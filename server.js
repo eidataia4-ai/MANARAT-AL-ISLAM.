@@ -193,11 +193,14 @@ async function notifyChatAdmins(threadId, customerName) {
   try {
     await ensureChatSchema();
     const { rows } = await pool.query('SELECT endpoint, subscription FROM admin_push_subscriptions');
+    if (!rows.length) { console.warn('CHAT_PUSH_NO_SUBSCRIPTIONS'); return; }
+    let sent = 0;
     const payload = JSON.stringify({ title: 'رسالة جديدة من ست البيت', body: `${String(customerName || 'عميل').slice(0,80)} أرسل رسالة جديدة`, url: `/admin/chat?thread=${encodeURIComponent(threadId)}` });
     await Promise.all(rows.map(async row => {
-      try { await webpush.sendNotification(row.subscription, payload, { TTL: 60 * 60 }); }
+      try { await webpush.sendNotification(row.subscription, payload, { TTL: 60 * 60 }); sent++; }
       catch (error) { if (error.statusCode === 404 || error.statusCode === 410) await pool.query('DELETE FROM admin_push_subscriptions WHERE endpoint=$1', [row.endpoint]); else console.error('CHAT_PUSH_FAILED', error.statusCode || 'unknown'); }
     }));
+    console.log('CHAT_PUSH_SENT', sent);
   } catch (error) { console.error('CHAT_PUSH_DISPATCH_FAILED', error?.message || 'unknown'); }
 }
 const customerChatThread=asyncRoute(async(req,res,next)=>{
@@ -223,7 +226,7 @@ app.post('/api/chat/start',chatLimiter,asyncRoute(async(req,res)=>{
   try{await client.query('BEGIN');
     const t=await client.query('INSERT INTO chat_threads(customer_name,customer_phone,access_token_hash) VALUES($1,$2,$3) RETURNING id,status',[name,digits,chatTokenHash(token)]);
     const m=await client.query('INSERT INTO chat_messages(thread_id,sender,body) VALUES($1,\'customer\',$2) RETURNING id,sender,body,created_at AS "createdAt"',[t.rows[0].id,first]);
-    await client.query('COMMIT');void notifyChatAdmins(t.rows[0].id,name);res.status(201).json({thread:t.rows[0],token,messages:m.rows});
+    await client.query('COMMIT');await notifyChatAdmins(t.rows[0].id,name);res.status(201).json({thread:t.rows[0],token,messages:m.rows});
   }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
 }));
 app.get('/api/chat/messages',chatLimiter,customerChatThread,asyncRoute(async(req,res)=>{
@@ -236,7 +239,7 @@ app.post('/api/chat/messages',chatLimiter,customerChatThread,asyncRoute(async(re
   const body=clean(req.body.message);if(!body||body.length>2000)return res.status(400).json({error:'الرسالة مطلوبة وبحد أقصى 2000 حرف.'});
   const {rows}=await pool.query("INSERT INTO chat_messages(thread_id,sender,body) VALUES($1,'customer',$2) RETURNING id,sender,body,created_at AS \"createdAt\"",[req.chatThread.id,body]);
   await pool.query('UPDATE chat_threads SET updated_at=NOW() WHERE id=$1',[req.chatThread.id]);
-  void notifyChatAdmins(req.chatThread.id,req.chatThread.customer_name);
+  await notifyChatAdmins(req.chatThread.id,req.chatThread.customer_name);
   res.status(201).json({message:rows[0]});
 }));
 app.get('/api/admin/chats',auth,merchantOnly,asyncRoute(async(_req,res)=>{
