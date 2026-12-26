@@ -168,14 +168,14 @@ async function ensureChatSchema(){
 }
 const chatLimiter=rateLimit({windowMs:60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false});
 const chatTokenHash=value=>crypto.createHash('sha256').update(String(value||'')).digest('hex');
-async function customerChatThread(req,res,next){
+const customerChatThread=asyncRoute(async(req,res,next)=>{
   await ensureChatSchema();
   const token=clean(req.headers['x-chat-token']);
   if(!/^[a-f0-9]{64}$/i.test(token))return res.status(401).json({error:'افتح محادثتك من نفس الجهاز.'});
   const {rows}=await pool.query('SELECT id,customer_name,status FROM chat_threads WHERE access_token_hash=$1',[chatTokenHash(token)]);
   if(!rows[0])return res.status(401).json({error:'المحادثة غير موجودة. ابدأ محادثة جديدة.'});
   req.chatThread=rows[0];next();
-}
+});
 app.post('/api/chat/start',chatLimiter,asyncRoute(async(req,res)=>{
   await ensureChatSchema();
   const name=clean(req.body.name),phone=clean(req.body.phone),first=clean(req.body.message);
