@@ -78,3 +78,7 @@
   .products-section .product-tag,.products-section .stock-badge{top:7px;right:7px;padding:4px 7px;font-size:9px}
 }
 @media(max-width:380px){.products-section .product-image{height:125px}.products-section .product-info{padding:8px}.products-section .product-title{font-size:11px}.products-section .product-info p{font-size:9px;-webkit-line-clamp:3}.products-section .product-info .price{font-size:14px}}
+
+/* Set El Beit brand emblem */
+.brand-logo{display:block;width:54px;height:54px;object-fit:contain;border-radius:50%;flex:0 0 54px;background:#111}
+@media(max-width:720px){.brand-logo{width:46px;height:46px;flex-basis:46px}}
