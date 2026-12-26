@@ -144,6 +144,93 @@ app.patch('/api/orders/:id/status',auth,merchantOnly,asyncRoute(async(req,res)=>
 app.delete('/api/orders/:id',auth,merchantOnly,asyncRoute(async(req,res)=>{const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<=0)return res.status(400).json({error:'رقم الطلب غير صحيح.'});const result=await pool.query('DELETE FROM orders WHERE id=$1',[id]);if(!result.rowCount)return res.status(404).json({error:'الطلب غير موجود.'});res.json({ok:true});}));
 app.get('/api/admin/stats',auth,merchantOnly,asyncRoute(async(_req,res)=>{const {rows}=await pool.query(`SELECT COUNT(*)::int AS all_orders,COUNT(*) FILTER(WHERE status='new')::int AS new_orders,COUNT(*) FILTER(WHERE status='preparing')::int AS preparing_orders,COUNT(*) FILTER(WHERE status='delivered')::int AS delivered_orders,COALESCE(SUM(total) FILTER(WHERE status='delivered'),0)::float AS delivered_sales,(SELECT COUNT(*)::int FROM products WHERE active=true) AS products_count,(SELECT COUNT(*)::int FROM users WHERE role='customer') AS customers_count FROM orders`);res.json({stats:rows[0]});}));
 
+
+let chatSchemaPromise;
+async function ensureChatSchema(){
+  if(!chatSchemaPromise) chatSchemaPromise=(async()=>{
+    await pool.query(`CREATE TABLE IF NOT EXISTS chat_threads (
+      id BIGSERIAL PRIMARY KEY, customer_name VARCHAR(100) NOT NULL,
+      customer_phone VARCHAR(24) NOT NULL, access_token_hash CHAR(64) NOT NULL UNIQUE,
+      status VARCHAR(12) NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS chat_messages (
+      id BIGSERIAL PRIMARY KEY, thread_id BIGINT NOT NULL REFERENCES chat_threads(id) ON DELETE CASCADE,
+      sender VARCHAR(10) NOT NULL CHECK(sender IN ('customer','merchant')),
+      body VARCHAR(2000) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), read_at TIMESTAMPTZ
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_chat_messages_thread ON chat_messages(thread_id,id)');
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_chat_threads_updated ON chat_threads(updated_at DESC)');
+  })();
+  return chatSchemaPromise;
+}
+const chatLimiter=rateLimit({windowMs:60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false});
+const chatTokenHash=value=>crypto.createHash('sha256').update(String(value||'')).digest('hex');
+async function customerChatThread(req,res,next){
+  await ensureChatSchema();
+  const token=clean(req.headers['x-chat-token']);
+  if(!/^[a-f0-9]{64}$/i.test(token))return res.status(401).json({error:'افتح محادثتك من نفس الجهاز.'});
+  const {rows}=await pool.query('SELECT id,customer_name,status FROM chat_threads WHERE access_token_hash=$1',[chatTokenHash(token)]);
+  if(!rows[0])return res.status(401).json({error:'المحادثة غير موجودة. ابدأ محادثة جديدة.'});
+  req.chatThread=rows[0];next();
+}
+app.post('/api/chat/start',chatLimiter,asyncRoute(async(req,res)=>{
+  await ensureChatSchema();
+  const name=clean(req.body.name),phone=clean(req.body.phone),first=clean(req.body.message);
+  const digits=phone.replace(/\D/g,'');
+  if(name.length<2||name.length>100)return res.status(400).json({error:'اكتب اسمك بشكل صحيح.'});
+  if(!/^01[0125]\d{8}$/.test(digits))return res.status(400).json({error:'اكتب رقم موبايل مصري صحيح.'});
+  if(first.length<1||first.length>2000)return res.status(400).json({error:'اكتب رسالتك (حتى 2000 حرف).'});
+  const token=crypto.randomBytes(32).toString('hex');
+  const client=await pool.connect();
+  try{await client.query('BEGIN');
+    const t=await client.query('INSERT INTO chat_threads(customer_name,customer_phone,access_token_hash) VALUES($1,$2,$3) RETURNING id,status',[name,digits,chatTokenHash(token)]);
+    const m=await client.query('INSERT INTO chat_messages(thread_id,sender,body) VALUES($1,\'customer\',$2) RETURNING id,sender,body,created_at AS "createdAt"',[t.rows[0].id,first]);
+    await client.query('COMMIT');res.status(201).json({thread:t.rows[0],token,messages:m.rows});
+  }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
+}));
+app.get('/api/chat/messages',chatLimiter,customerChatThread,asyncRoute(async(req,res)=>{
+  const {rows}=await pool.query('SELECT id,sender,body,created_at AS "createdAt" FROM chat_messages WHERE thread_id=$1 ORDER BY id',[req.chatThread.id]);
+  await pool.query("UPDATE chat_messages SET read_at=NOW() WHERE thread_id=$1 AND sender='merchant' AND read_at IS NULL",[req.chatThread.id]);
+  res.set('Cache-Control','no-store');res.json({thread:req.chatThread,messages:rows});
+}));
+app.post('/api/chat/messages',chatLimiter,customerChatThread,asyncRoute(async(req,res)=>{
+  if(req.chatThread.status!=='open')return res.status(403).json({error:'المحادثة مغلقة حالياً.'});
+  const body=clean(req.body.message);if(!body||body.length>2000)return res.status(400).json({error:'الرسالة مطلوبة وبحد أقصى 2000 حرف.'});
+  const {rows}=await pool.query("INSERT INTO chat_messages(thread_id,sender,body) VALUES($1,'customer',$2) RETURNING id,sender,body,created_at AS \"createdAt\"",[req.chatThread.id,body]);
+  await pool.query('UPDATE chat_threads SET updated_at=NOW() WHERE id=$1',[req.chatThread.id]);
+  res.status(201).json({message:rows[0]});
+}));
+app.get('/api/admin/chats',auth,merchantOnly,asyncRoute(async(_req,res)=>{
+  await ensureChatSchema();
+  const {rows}=await pool.query(`SELECT t.id,t.customer_name AS name,t.customer_phone AS phone,t.status,t.updated_at AS "updatedAt",
+    (SELECT body FROM chat_messages m WHERE m.thread_id=t.id ORDER BY m.id DESC LIMIT 1) AS "lastMessage",
+    (SELECT COUNT(*)::int FROM chat_messages m WHERE m.thread_id=t.id AND m.sender='customer' AND m.read_at IS NULL) AS unread
+    FROM chat_threads t ORDER BY t.updated_at DESC LIMIT 200`);
+  res.set('Cache-Control','no-store');res.json({chats:rows});
+}));
+app.get('/api/admin/chats/:id/messages',auth,merchantOnly,asyncRoute(async(req,res)=>{
+  await ensureChatSchema();const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'رقم المحادثة غير صحيح.'});
+  const t=await pool.query('SELECT id,customer_name AS name,customer_phone AS phone,status FROM chat_threads WHERE id=$1',[id]);if(!t.rows[0])return res.status(404).json({error:'المحادثة غير موجودة.'});
+  const {rows}=await pool.query('SELECT id,sender,body,created_at AS "createdAt" FROM chat_messages WHERE thread_id=$1 ORDER BY id',[id]);
+  await pool.query("UPDATE chat_messages SET read_at=NOW() WHERE thread_id=$1 AND sender='customer' AND read_at IS NULL",[id]);
+  res.set('Cache-Control','no-store');res.json({thread:t.rows[0],messages:rows});
+}));
+app.post('/api/admin/chats/:id/messages',auth,merchantOnly,asyncRoute(async(req,res)=>{
+  await ensureChatSchema();const id=Number(req.params.id),body=clean(req.body.message);
+  if(!Number.isSafeInteger(id)||id<1||!body||body.length>2000)return res.status(400).json({error:'راجع الرسالة.'});
+  const t=await pool.query("SELECT status FROM chat_threads WHERE id=$1",[id]);if(!t.rows[0])return res.status(404).json({error:'المحادثة غير موجودة.'});
+  if(t.rows[0].status!=='open')return res.status(403).json({error:'أعد فتح المحادثة قبل الرد.'});
+  const {rows}=await pool.query("INSERT INTO chat_messages(thread_id,sender,body) VALUES($1,'merchant',$2) RETURNING id,sender,body,created_at AS \"createdAt\"",[id,body]);
+  await pool.query('UPDATE chat_threads SET updated_at=NOW() WHERE id=$1',[id]);res.status(201).json({message:rows[0]});
+}));
+app.patch('/api/admin/chats/:id/status',auth,merchantOnly,asyncRoute(async(req,res)=>{
+  await ensureChatSchema();const id=Number(req.params.id),status=clean(req.body.status);
+  if(!Number.isSafeInteger(id)||id<1||!['open','closed'].includes(status))return res.status(400).json({error:'حالة المحادثة غير صحيحة.'});
+  const {rows}=await pool.query('UPDATE chat_threads SET status=$1,updated_at=NOW() WHERE id=$2 RETURNING id,status',[status,id]);
+  if(!rows[0])return res.status(404).json({error:'المحادثة غير موجودة.'});res.json({thread:rows[0]});
+}));
+
 app.use((req,res)=>res.status(404).json({error:'المسار غير موجود.'}));
 app.use((err,_req,res,_next)=>{console.error(err);if(err.message==='Origin not allowed by CORS')return res.status(403).json({error:'المصدر غير مسموح.'});res.status(500).json({error:'حدث خطأ في الخادم. حاول مرة أخرى.'});});
 export default app;
