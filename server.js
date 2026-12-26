@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
+import webpush from 'web-push';
 import { createStoreBackup, isAuthorizedCron } from './lib/backup.js';
 import crypto from 'node:crypto';
 import { digitsOnly, extractBearerToken } from './lib/phone.js';
@@ -13,6 +14,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { Pool } = pg;
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) webpush.setVapidDetails('mailto:notifications@setelbeit-egypt.vercel.app', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 const JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET;
 if (!process.env.DATABASE_URL) { console.error('Missing environment variable: DATABASE_URL'); process.exit(1); }
 if (!JWT_SECRET || JWT_SECRET.length < 32) { console.error('JWT_SECRET or SESSION_SECRET must be at least 32 characters.'); process.exit(1); }
@@ -178,11 +182,24 @@ async function ensureChatSchema(){
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS idx_chat_messages_thread ON chat_messages(thread_id,id)');
     await pool.query('CREATE INDEX IF NOT EXISTS idx_chat_threads_updated ON chat_threads(updated_at DESC)');
+    await pool.query(`CREATE TABLE IF NOT EXISTS admin_push_subscriptions (endpoint TEXT PRIMARY KEY, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   })();
   return chatSchemaPromise;
 }
 const chatLimiter=rateLimit({windowMs:60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false});
 const chatTokenHash=value=>crypto.createHash('sha256').update(String(value||'')).digest('hex');
+async function notifyChatAdmins(threadId, customerName) {
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return;
+  try {
+    await ensureChatSchema();
+    const { rows } = await pool.query('SELECT endpoint, subscription FROM admin_push_subscriptions');
+    const payload = JSON.stringify({ title: 'رسالة جديدة من ست البيت', body: `${String(customerName || 'عميل').slice(0,80)} أرسل رسالة جديدة`, url: `/admin/chat?thread=${encodeURIComponent(threadId)}` });
+    await Promise.all(rows.map(async row => {
+      try { await webpush.sendNotification(row.subscription, payload, { TTL: 60 * 60 }); }
+      catch (error) { if (error.statusCode === 404 || error.statusCode === 410) await pool.query('DELETE FROM admin_push_subscriptions WHERE endpoint=$1', [row.endpoint]); else console.error('CHAT_PUSH_FAILED', error.statusCode || 'unknown'); }
+    }));
+  } catch (error) { console.error('CHAT_PUSH_DISPATCH_FAILED', error?.message || 'unknown'); }
+}
 const customerChatThread=asyncRoute(async(req,res,next)=>{
   await ensureChatSchema();
   const token=clean(req.headers['x-chat-token']);
@@ -191,6 +208,9 @@ const customerChatThread=asyncRoute(async(req,res,next)=>{
   if(!rows[0])return res.status(401).json({error:'المحادثة غير موجودة. ابدأ محادثة جديدة.'});
   req.chatThread=rows[0];next();
 });
+app.get('/api/admin/push/public-key',(_req,res)=>{ if(!VAPID_PUBLIC_KEY||!VAPID_PRIVATE_KEY)return res.status(503).json({error:'الإشعارات غير مهيأة حالياً.'});res.set('Cache-Control','no-store');res.json({publicKey:VAPID_PUBLIC_KEY}); });
+app.post('/api/admin/push/subscribe',auth,merchantOnly,asyncRoute(async(req,res)=>{ await ensureChatSchema(); const s=req.body?.subscription; if(!s||typeof s.endpoint!=='string'||!s.endpoint.startsWith('https://')||!s.keys?.p256dh||!s.keys?.auth)return res.status(400).json({error:'بيانات الإشعار غير صالحة.'}); await pool.query('INSERT INTO admin_push_subscriptions(endpoint,subscription,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET subscription=EXCLUDED.subscription,updated_at=NOW()',[s.endpoint,JSON.stringify(s)]);res.json({ok:true}); }));
+app.delete('/api/admin/push/subscribe',auth,merchantOnly,asyncRoute(async(req,res)=>{ await ensureChatSchema(); const endpoint=clean(req.body?.endpoint); if(endpoint)await pool.query('DELETE FROM admin_push_subscriptions WHERE endpoint=$1',[endpoint]);res.json({ok:true}); }));
 app.post('/api/chat/start',chatLimiter,asyncRoute(async(req,res)=>{
   await ensureChatSchema();
   const name=clean(req.body.name),phone=clean(req.body.phone),first=clean(req.body.message);
@@ -203,7 +223,7 @@ app.post('/api/chat/start',chatLimiter,asyncRoute(async(req,res)=>{
   try{await client.query('BEGIN');
     const t=await client.query('INSERT INTO chat_threads(customer_name,customer_phone,access_token_hash) VALUES($1,$2,$3) RETURNING id,status',[name,digits,chatTokenHash(token)]);
     const m=await client.query('INSERT INTO chat_messages(thread_id,sender,body) VALUES($1,\'customer\',$2) RETURNING id,sender,body,created_at AS "createdAt"',[t.rows[0].id,first]);
-    await client.query('COMMIT');res.status(201).json({thread:t.rows[0],token,messages:m.rows});
+    await client.query('COMMIT');void notifyChatAdmins(t.rows[0].id,name);res.status(201).json({thread:t.rows[0],token,messages:m.rows});
   }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
 }));
 app.get('/api/chat/messages',chatLimiter,customerChatThread,asyncRoute(async(req,res)=>{
@@ -216,6 +236,7 @@ app.post('/api/chat/messages',chatLimiter,customerChatThread,asyncRoute(async(re
   const body=clean(req.body.message);if(!body||body.length>2000)return res.status(400).json({error:'الرسالة مطلوبة وبحد أقصى 2000 حرف.'});
   const {rows}=await pool.query("INSERT INTO chat_messages(thread_id,sender,body) VALUES($1,'customer',$2) RETURNING id,sender,body,created_at AS \"createdAt\"",[req.chatThread.id,body]);
   await pool.query('UPDATE chat_threads SET updated_at=NOW() WHERE id=$1',[req.chatThread.id]);
+  void notifyChatAdmins(req.chatThread.id,req.chatThread.customer_name);
   res.status(201).json({message:rows[0]});
 }));
 app.get('/api/admin/chats',auth,merchantOnly,asyncRoute(async(_req,res)=>{
